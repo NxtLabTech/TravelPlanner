@@ -39,8 +39,6 @@ describe("DocumentsSection", () => {
     vi.resetAllMocks();
   });
 
-  // ── Listing ────────────────────────────────────────────────────────────────
-
   it("shows a placeholder when there are no documents", async () => {
     getDocuments.mockResolvedValue([]);
     renderSection();
@@ -53,10 +51,10 @@ describe("DocumentsSection", () => {
 
     expect(await screen.findByText("boarding_pass.pdf")).toBeInTheDocument();
     expect(screen.getByText("hotel_receipt.jpg")).toBeInTheDocument();
-    // readable category labels displayed
+
     expect(screen.getByText(/Flight Ticket/)).toBeInTheDocument();
     expect(screen.getByText(/Hotel Booking/)).toBeInTheDocument();
-    // upload_date parsed without timezone shift
+
     expect(screen.getByText(/10 Nov 2026/)).toBeInTheDocument();
     expect(screen.getByText(/11 Nov 2026/)).toBeInTheDocument();
   });
@@ -76,7 +74,6 @@ describe("DocumentsSection", () => {
     expect(screen.queryByText("No documents yet.")).not.toBeInTheDocument();
   });
 
-  // ── Upload Form & Uploading ────────────────────────────────────────────────
 
   it("opens the upload form when 'Upload document' is clicked and closes on cancel", async () => {
     getDocuments.mockResolvedValue([]);
@@ -118,15 +115,12 @@ describe("DocumentsSection", () => {
     const chooseBtn = screen.getByRole("button", { name: "Choose file" });
     const fileInput = screen.getByLabelText(/Document file/i);
 
-    // Initial state before selection
     expect(screen.getByText("No file chosen")).toBeInTheDocument();
 
-    // Clicking "Choose file" button opens the native file dialog
     const clickSpy = vi.spyOn(fileInput, "click");
     await userEvent.click(chooseBtn);
     expect(clickSpy).toHaveBeenCalled();
 
-    // Selecting a file displays its name next to the button and changes button label to 'Change file'
     const file = new File(["%PDF1234"], "boarding_pass.pdf", { type: "application/pdf" });
     await userEvent.upload(fileInput, file);
 
@@ -135,7 +129,6 @@ describe("DocumentsSection", () => {
     expect(screen.getByText("boarding_pass.pdf")).toBeInTheDocument();
     expect(screen.queryByText("No file chosen")).not.toBeInTheDocument();
 
-    // Canceling resets the selected filename and button label
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await userEvent.click(screen.getByRole("button", { name: "Upload document" }));
     expect(screen.getByRole("button", { name: "Choose file" })).toBeInTheDocument();
@@ -156,10 +149,8 @@ describe("DocumentsSection", () => {
     renderSection();
     await screen.findByText("No documents yet.");
 
-    // Open form
     await userEvent.click(screen.getByRole("button", { name: "Upload document" }));
 
-    // Fill form
     await userEvent.type(screen.getByLabelText(/Document name \(optional\)/i), "My Custom Ticket");
     await userEvent.selectOptions(screen.getByLabelText(/Category/i), "flight_ticket");
 
@@ -167,7 +158,6 @@ describe("DocumentsSection", () => {
     const fileInput = screen.getByLabelText(/Document file/i);
     await userEvent.upload(fileInput, file);
 
-    // Submit
     await userEvent.click(screen.getByRole("button", { name: "Upload" }));
 
     expect(uploadDocument).toHaveBeenCalledWith(TRIP_ID, {
@@ -177,7 +167,7 @@ describe("DocumentsSection", () => {
     });
     expect(await screen.findByText("My Custom Ticket")).toBeInTheDocument();
     expect(screen.getByText(/Flight Ticket/)).toBeInTheDocument();
-    // Form should close after successful upload
+
     expect(screen.queryByLabelText(/Category/i)).not.toBeInTheDocument();
   });
 
@@ -252,13 +242,13 @@ describe("DocumentsSection", () => {
     expect(
       await screen.findByText("File content does not match its extension")
     ).toBeInTheDocument();
-    // Document list must not change on failure.
+
     expect(screen.getByText("No documents yet.")).toBeInTheDocument();
   });
 
   it("disables the upload control while an upload is in progress", async () => {
     getDocuments.mockResolvedValue([]);
-    uploadDocument.mockReturnValue(new Promise(() => {}));
+    uploadDocument.mockReturnValue(new Promise(() => { }));
     renderSection();
     await screen.findByText("No documents yet.");
 
@@ -275,7 +265,6 @@ describe("DocumentsSection", () => {
     expect(submitBtn).toBeDisabled();
   });
 
-  // ── Downloading ────────────────────────────────────────────────────────────
 
   it("calls downloadDocument when the Download button is clicked", async () => {
     getDocuments.mockResolvedValue(docs);
@@ -287,7 +276,6 @@ describe("DocumentsSection", () => {
     expect(downloadDocument).toHaveBeenCalledWith(docs[0].id);
   });
 
-  // ── Deleting ───────────────────────────────────────────────────────────────
 
   it("removes the document from the list after deletion", async () => {
     getDocuments.mockResolvedValue([...docs]);
@@ -331,7 +319,6 @@ describe("DocumentsSection", () => {
     expect(screen.getByText("boarding_pass.pdf")).toBeInTheDocument();
   });
 
-  // ── Error isolation ────────────────────────────────────────────────────────
 
   it("load failures do not affect other parts of the trip details page", async () => {
     getDocuments.mockRejectedValue(new Error("500 error"));

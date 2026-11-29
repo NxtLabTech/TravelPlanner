@@ -66,8 +66,6 @@ export async function uploadDocument(tripId, { file, docType, name }) {
   const response = await fetch(`/api/trips/${tripId}/documents`, {
     method: "POST",
     body: formData,
-    // Content-Type is intentionally omitted so the browser sets the
-    // multipart boundary automatically.
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
@@ -77,7 +75,6 @@ export async function uploadDocument(tripId, { file, docType, name }) {
 }
 
 export function downloadDocument(docId) {
-  // Let the browser handle the Content-Disposition attachment directly.
   window.open(`/api/documents/${docId}/download`, "_blank", "noopener");
 }
 

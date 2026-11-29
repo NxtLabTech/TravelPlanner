@@ -96,7 +96,6 @@ def delete_trip(trip_id):
     if find_trip(trip_id) is None:
         return jsonify(error="Trip not found"), 404
 
-    # Collect document stored_names before the CASCADE removes the rows.
     upload_folder = current_app.config["UPLOAD_FOLDER"]
     doc_rows = get_db().execute(
         "SELECT stored_name FROM documents WHERE trip_id = ?", (trip_id,)
@@ -107,8 +106,6 @@ def delete_trip(trip_id):
     db.execute("DELETE FROM trips WHERE id = ?", (trip_id,))
     db.commit()
 
-    # Remove physical files after the transaction commits – failures are logged
-    # but do not affect the response; the database state is already correct.
     for stored_name in stored_names:
         path = os.path.join(upload_folder, stored_name)
         try:

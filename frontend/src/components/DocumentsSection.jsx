@@ -22,8 +22,6 @@ export function getCategoryLabel(docType) {
   return CATEGORY_LABELS[docType] || docType;
 }
 
-// Client-side extension allowlist mirrors the backend so the user gets
-// immediate feedback, but the backend remains the authoritative validator.
 const ALLOWED_EXTENSIONS = new Set([
   "pdf", "jpg", "jpeg", "png", "gif", "txt", "doc", "docx",
 ]);
@@ -35,8 +33,6 @@ function getExtension(filename) {
 }
 
 function formatUploadDate(raw) {
-  // Backend returns "YYYY-MM-DD HH:MM:SS" (SQLite CURRENT_TIMESTAMP, UTC).
-  // Parse the date portion only so timezone offset cannot shift the day.
   if (!raw) return "";
   const datePart = raw.split(" ")[0];
   const [year, month, day] = datePart.split("-").map(Number);

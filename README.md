@@ -115,7 +115,7 @@ Documents
 | Method | Endpoint | Description |
 | ------ | -------- | ----------- |
 | GET | `/api/trips/<trip_id>/documents` | List a trip's documents |
-| POST | `/api/trips/<trip_id>/documents` | Upload a document (`multipart/form-data`: `file`, required `doc_type`, optional `name`) |
+| POST | `/api/trips/<trip_id>/documents` | Upload a document |
 | GET | `/api/documents/<id>/download` | Download a document file with safe attachment filename |
 | DELETE | `/api/documents/<id>` | Delete a document and its stored file |
 

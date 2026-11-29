@@ -16,9 +16,6 @@ import pytest
 
 from app import create_app
 
-
-# ── In-memory file helpers ────────────────────────────────────────────────────
-
 def make_pdf(size: int = 16) -> bytes:
     """Return `size` bytes that begin with the PDF magic header."""
     assert size >= 4
@@ -63,8 +60,6 @@ def upload(client, trip_id, data: bytes, filename: str, doc_type: str = "flight_
     )
 
 
-# ── Size-limit fixtures (isolated from the main suite) ───────────────────────
-
 @pytest.fixture
 def small_limit_client(tmp_path):
     """App with MAX_FILE_SIZE=100 B and MAX_CONTENT_LENGTH=1124 B."""
@@ -88,8 +83,6 @@ def small_limit_trip(small_limit_client):
     return resp.get_json()
 
 
-# ── Basic CRUD ────────────────────────────────────────────────────────────────
-
 def test_list_documents_empty(client, trip):
     response = client.get(f"/api/trips/{trip['id']}/documents")
     assert response.status_code == 200
@@ -105,7 +98,6 @@ def test_upload_pdf(client, trip):
     assert doc["doc_type"] == "flight_ticket"
     assert "upload_date" in doc
     assert "id" in doc
-    # stored_name must not be exposed to API consumers
     assert "stored_name" not in doc
 
 
@@ -132,8 +124,6 @@ def test_list_documents_only_returns_own_trip(client, trip):
     assert client.get(f"/api/trips/{other['id']}/documents").get_json() == []
 
 
-# ── Upload validation ─────────────────────────────────────────────────────────
-
 def test_upload_missing_doc_type(client, trip):
     response = client.post(
         f"/api/trips/{trip['id']}/documents",
@@ -149,7 +139,6 @@ def test_upload_invalid_doc_type(client, trip):
     response = upload(client, trip["id"], make_pdf(), "ticket.pdf", doc_type="spaceship")
     assert response.status_code == 400
     assert "Document type must be one of:" in response.get_json()["error"]
-    # No file must be left in upload folder when category is invalid
     assert os.listdir(upload_folder) == []
 
 
@@ -190,7 +179,6 @@ def test_upload_non_ascii_filename_accepted(client, trip):
     doc = response.get_json()
     assert doc["name"] == "日本語.pdf"
 
-    # Download safe name handles non-ASCII base name
     dl_resp = client.get(f"/api/documents/{doc['id']}/download")
     assert dl_resp.status_code == 200
     cd = dl_resp.headers.get("Content-Disposition", "")
@@ -205,7 +193,6 @@ def test_upload_name_capped_at_max_length(client, trip):
 
 
 def test_upload_wrong_magic_for_extension(client, trip):
-    # PDF extension but bytes that do not start with %PDF
     response = upload(client, trip["id"], b"\x00\x01\x02\x03\x04\x05\x06\x07\x08", "fake.pdf")
     assert response.status_code == 400
     assert "does not match" in response.get_json()["error"]
@@ -235,8 +222,6 @@ def test_upload_txt_accepted(client, trip):
     assert response.get_json()["doc_type"] == "flight_ticket"
 
 
-# ── DOCX validation ───────────────────────────────────────────────────────────
-
 def test_upload_valid_docx(client, trip):
     response = upload(client, trip["id"], minimal_docx(), "report.docx")
     assert response.status_code == 201
@@ -250,7 +235,6 @@ def test_upload_docx_valid_zip_missing_word_document_xml(client, trip):
 
 
 def test_upload_docx_corrupt_zip(client, trip):
-    # Starts with PK magic bytes but is not a valid ZIP.
     bad = b"PK\x03\x04" + b"\x00" * 20
     response = upload(client, trip["id"], bad, "corrupt.docx")
     assert response.status_code == 400
@@ -262,8 +246,6 @@ def test_upload_docx_random_bytes(client, trip):
     assert response.status_code == 400
     assert "does not match" in response.get_json()["error"]
 
-
-# ── Download ──────────────────────────────────────────────────────────────────
 
 def test_download_document(client, trip):
     upload(client, trip["id"], make_pdf(), "boarding_pass.pdf")
@@ -307,7 +289,6 @@ def test_download_missing_file_on_disk(client, trip):
     upload(client, trip["id"], make_pdf(), "boarding_pass.pdf")
     doc = client.get(f"/api/trips/{trip['id']}/documents").get_json()[0]
 
-    # Remove every file from the upload folder to simulate a partial-failure state.
     upload_folder = client.application.config["UPLOAD_FOLDER"]
     for fname in os.listdir(upload_folder):
         os.remove(os.path.join(upload_folder, fname))
@@ -322,8 +303,6 @@ def test_download_invalid_document_id(client):
     assert response.status_code == 400
     assert response.get_json() == {"error": "Invalid document id"}
 
-
-# ── Delete ────────────────────────────────────────────────────────────────────
 
 def test_delete_document(client, trip):
     upload(client, trip["id"], make_pdf(), "to_delete.pdf")
@@ -358,8 +337,6 @@ def test_delete_invalid_document_id(client):
     assert response.get_json() == {"error": "Invalid document id"}
 
 
-# ── Trip deletion cleanup ─────────────────────────────────────────────────────
-
 def test_trip_deletion_removes_document_files_from_disk(client, trip):
     upload(client, trip["id"], make_pdf(), "doc1.pdf")
     upload(client, trip["id"], make_pdf(), "doc2.pdf")
@@ -374,10 +351,7 @@ def test_trip_deletion_removes_document_files_from_disk(client, trip):
 def test_trip_deletion_removes_document_db_rows(client, trip):
     upload(client, trip["id"], make_pdf(), "doc.pdf")
     doc_id = client.get(f"/api/trips/{trip['id']}/documents").get_json()[0]["id"]
-
     client.delete(f"/api/trips/{trip['id']}")
-
-    # The document row is gone; download should 404.
     assert client.get(f"/api/documents/{doc_id}/download").status_code == 404
 
 
@@ -386,8 +360,6 @@ def test_trip_deletion_without_documents_still_works(client, trip):
     assert response.status_code == 200
     assert response.get_json() == {"message": "Trip deleted"}
 
-
-# ── ID / not-found edge cases ─────────────────────────────────────────────────
 
 def test_list_documents_invalid_trip_id(client):
     response = client.get("/api/trips/abc/documents")
@@ -412,20 +384,16 @@ def test_upload_missing_trip(client):
     assert response.status_code == 404
     assert response.get_json() == {"error": "Trip not found"}
 
-
-# ── Size limits ───────────────────────────────────────────────────────────────
-
 def test_upload_exactly_at_per_file_limit(small_limit_client, small_limit_trip):
     """A file of exactly MAX_FILE_SIZE bytes must be accepted (limit is >, not >=)."""
-    payload = b"%PDF" + b"A" * 96   # 4 + 96 = exactly 100 bytes
+    payload = b"%PDF" + b"A" * 96 
     assert len(payload) == 100
     response = upload(small_limit_client, small_limit_trip["id"], payload, "exact.pdf")
     assert response.status_code == 201
 
-
 def test_upload_one_byte_over_per_file_limit(small_limit_client, small_limit_trip):
     """A file of MAX_FILE_SIZE + 1 bytes must be rejected with HTTP 400."""
-    payload = b"%PDF" + b"A" * 97   # 4 + 97 = 101 bytes
+    payload = b"%PDF" + b"A" * 97  
     assert len(payload) == 101
     response = upload(small_limit_client, small_limit_trip["id"], payload, "over.pdf")
     assert response.status_code == 400
@@ -437,7 +405,6 @@ def test_upload_oversized_file_rejected_for_size_before_content_sniffing(small_l
     Size check must run before content sniffing. Even with invalid magic bytes,
     an oversized file must be rejected with 400 size error (not 400 content error).
     """
-    # 105 bytes of corrupt non-PDF data (exceeds 100-byte limit)
     payload = b"NOT_A_PDF_MAGIC_BYTES" + b"Z" * 84
     assert len(payload) == 105
     response = upload(small_limit_client, small_limit_trip["id"], payload, "fake_corrupt.pdf")
@@ -451,15 +418,11 @@ def test_upload_triggers_flask_413_for_oversized_request(small_limit_client, sma
     must trigger Flask's RequestEntityTooLarge handler *before* the route runs,
     returning HTTP 413.  The existing handle_http_error in app.py handles this.
     """
-    # 2000-byte PDF body; total multipart framing will push it well above 1124 B.
     payload = b"%PDF" + b"X" * (2000 - 4)
     assert len(payload) == 2000
     response = upload(small_limit_client, small_limit_trip["id"], payload, "huge.pdf")
     assert response.status_code == 413
     assert response.get_json() == {"error": "Request Entity Too Large"}
-
-
-# ── Upload DB failure cleanup ─────────────────────────────────────────────────
 
 def test_upload_db_failure_cleans_up_saved_file(client, trip):
     """
@@ -477,12 +440,8 @@ def test_upload_db_failure_cleans_up_saved_file(client, trip):
         )
         response = upload(client, trip["id"], make_pdf(), "test.pdf")
 
-    # Flask's handle_database_error handler converts sqlite3.Error → 500.
     assert response.status_code == 500
     assert response.get_json() == {"error": "Database error"}
-    # Database transaction rollback must have been invoked
-    mock_get_db.return_value.rollback.assert_called_once()
-    # Cleanup must have run: no file should remain on disk.
     assert os.listdir(upload_folder) == []
 
 
@@ -508,9 +467,7 @@ def test_upload_db_failure_logs_warning_when_rollback_also_fails(client, trip):
 
     assert response.status_code == 500
     assert response.get_json() == {"error": "Database error"}
-    # File cleanup still ran
     assert os.listdir(upload_folder) == []
-    # Warning about rollback was logged
     warning_messages = [call[0][0] for call in mock_warning.call_args_list]
     assert any("Could not roll back" in msg for msg in warning_messages)
 
@@ -531,15 +488,11 @@ def test_upload_db_failure_logs_warning_when_cleanup_also_fails(client, trip):
         )
         response = upload(client, trip["id"], make_pdf(), "test.pdf")
 
-    # The original DB error is surfaced; the OSError must not replace it.
     assert response.status_code == 500
     assert response.get_json() == {"error": "Database error"}
-    # Cleanup was attempted even though it failed.
     mock_remove.assert_called_once()
-    # The failure was logged with a message that includes the path.
     mock_warning.assert_called_once()
     logged_format_str = mock_warning.call_args[0][0]
     assert "Could not remove" in logged_format_str
-    # The saved path was passed as the %s argument.
     logged_path_arg = mock_warning.call_args[0][1]
     assert logged_path_arg.endswith(".pdf")

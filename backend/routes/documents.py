@@ -20,8 +20,6 @@ def _get_allowed_types_msg() -> str:
     return f"File type not supported. Allowed types: {types_str}"
 
 
-# ── Content-sniffing helpers ──────────────────────────────────────────────────
-
 def _sniff_ok(header: bytes, ext: str) -> bool:
     """Check magic bytes for all supported types except docx."""
     if ext in ("jpg", "jpeg"):
@@ -35,7 +33,7 @@ def _sniff_ok(header: bytes, ext: str) -> bool:
     if ext == "doc":
         return header[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
     if ext == "txt":
-        return True  # plain text has no reliable magic bytes
+        return True
     return False
 
 
@@ -58,9 +56,6 @@ def _is_valid_docx(file_storage) -> bool:
         result = False
     stream.seek(0)
     return result
-
-
-# ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @bp.get("/trips/<trip_id>/documents")
 def list_documents(trip_id):
@@ -86,12 +81,10 @@ def upload_document(trip_id):
     if find_trip(trip_id) is None:
         return jsonify(error="Trip not found"), 404
 
-    # Step 1 – validate category allowlist before checking or saving files
     doc_type, error = validate_doc_type(request.form.get("doc_type"))
     if error:
         return jsonify(error=error), 400
 
-    # Step 2 – structural checks
     file = request.files.get("file")
     if file is None:
         return jsonify(error="No file uploaded"), 400
@@ -102,26 +95,24 @@ def upload_document(trip_id):
     if not clean_filename or "." not in clean_filename:
         return jsonify(error=_get_allowed_types_msg()), 400
 
-    # Step 3 – optional name: trim and cap at MAX_NAME_LENGTH; default to clean filename
     raw_name = request.form.get("name")
     if isinstance(raw_name, str) and raw_name.strip():
         name = raw_name.strip()[:MAX_NAME_LENGTH]
     else:
         name = clean_filename[:MAX_NAME_LENGTH]
 
-    # Step 4 – extension allowlist (preserves Unicode extensions; client Content-Type never used)
     ext = clean_filename.rsplit(".", 1)[1].strip().lower()
     if not ext or ext not in current_app.config["ALLOWED_EXTENSIONS"]:
         return jsonify(error=_get_allowed_types_msg()), 400
 
-    # Step 5 – per-file size check BEFORE content sniffing
+   
     file.stream.seek(0, 2)
     size = file.stream.tell()
     file.stream.seek(0)
     if size > current_app.config["MAX_FILE_SIZE"]:
         return jsonify(error="File exceeds the maximum allowed size"), 400
 
-    # Step 6 – content sniffing (only on files that passed the size check)
+
     if ext == "docx":
         if not _is_valid_docx(file):
             return jsonify(error="File content does not match its extension"), 400
@@ -131,7 +122,6 @@ def upload_document(trip_id):
         if not _sniff_ok(header, ext):
             return jsonify(error="File content does not match its extension"), 400
 
-    # Step 7 – save to disk, then insert DB row
     upload_folder = current_app.config["UPLOAD_FOLDER"]
     stored_name = uuid.uuid4().hex + "." + ext
     saved_path = os.path.join(upload_folder, stored_name)
@@ -147,14 +137,12 @@ def upload_document(trip_id):
         )
         db.commit()
     except Exception:
-        # Roll back database transaction if needed, without masking original error
         try:
             db.rollback()
         except Exception:
             current_app.logger.warning(
                 "Could not roll back database transaction after insert failure"
             )
-        # Roll back the filesystem write so no orphan file is left on disk.
         try:
             os.remove(saved_path)
         except OSError:
@@ -211,7 +199,6 @@ def delete_document(doc_id):
     stored_name = row["stored_name"]
     upload_folder = current_app.config["UPLOAD_FOLDER"]
 
-    # Commit the DB deletion first; file removal is post-commit and non-fatal.
     db = get_db()
     db.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
     db.commit()
