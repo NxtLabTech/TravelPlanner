@@ -58,11 +58,13 @@ export default function TripDetailsPage() {
 
   async function handleDeleteTrip() {
     if (!window.confirm(`Delete "${trip.name}" and all its activities?`)) return;
+    setError("");
     try {
       await deleteTrip(id);
       navigate("/");
-    } catch (err) {
-      setError(err.message);
+    } catch {
+      // Network errors and server errors both land here; the trip stays on screen so the user can retry.
+      setError("Unable to delete the trip. Please try again.");
     }
   }
 
