@@ -1,14 +1,43 @@
 import { useState } from "react";
+import { calculateEndTime, formatDate, formatDuration } from "../format.js";
 
-const emptyActivity = { title: "", date: "", time: "", location: "", notes: "" };
+const emptyActivity = { title: "", date: "", time: "", duration_minutes: null, location: "", notes: "" };
 
 const inputClass = "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2";
 
+// The form edits the duration as separate hours and minutes fields;
+// the API stores it as a single number of minutes.
+function toFormValues(activity) {
+  const { duration_minutes, ...rest } = activity;
+  return {
+    ...rest,
+    duration_hours: duration_minutes ? String(Math.floor(duration_minutes / 60)) : "",
+    duration_mins: duration_minutes ? String(duration_minutes % 60) : "",
+  };
+}
+
+function getDurationMinutes(values) {
+  const { duration_hours, duration_mins } = values;
+  const hasDuration = duration_hours !== "" || duration_mins !== "";
+  return hasDuration ? Number(duration_hours || 0) * 60 + Number(duration_mins || 0) : null;
+}
+
+function toActivity(values) {
+  const { duration_hours, duration_mins, ...rest } = values;
+  return {
+    ...rest,
+    duration_minutes: getDurationMinutes(values),
+  };
+}
+
 // minDate / maxDate are the trip's start and end dates.
 export default function ActivityForm({ initialActivity = emptyActivity, minDate, maxDate, submitLabel, onSubmit, onCancel }) {
-  const [activity, setActivity] = useState(initialActivity);
+  const [activity, setActivity] = useState(() => toFormValues(initialActivity));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const previewDuration = getDurationMinutes(activity);
+  const { endTime, endDate } = calculateEndTime(activity.date, activity.time, previewDuration);
 
   function handleChange(event) {
     setActivity({ ...activity, [event.target.name]: event.target.value });
@@ -19,7 +48,7 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
     setError("");
     setSaving(true);
     try {
-      await onSubmit(activity);
+      await onSubmit(toActivity(activity));
     } catch (err) {
       setError(err.message);
       setSaving(false);
@@ -50,10 +79,45 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
           />
         </label>
         <label className="block text-sm font-medium">
-          Time
+          Start time
           <input type="time" name="time" value={activity.time} onChange={handleChange} className={inputClass} />
         </label>
       </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">
+          Duration (hours)
+          <input
+            type="number"
+            name="duration_hours"
+            value={activity.duration_hours}
+            min="0"
+            step="1"
+            onChange={handleChange}
+            className={inputClass}
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Duration (minutes)
+          <input
+            type="number"
+            name="duration_mins"
+            value={activity.duration_mins}
+            min="0"
+            step="1"
+            onChange={handleChange}
+            className={inputClass}
+          />
+        </label>
+      </div>
+
+      {endTime && (
+        <p className="text-sm text-gray-600">
+          Ends at {endTime}
+          {activity.date && endDate && endDate !== activity.date ? ` (${formatDate(endDate)})` : ""} ·{" "}
+          {formatDuration(previewDuration)}
+        </p>
+      )}
 
       <label className="block text-sm font-medium">
         Location

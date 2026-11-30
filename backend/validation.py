@@ -1,6 +1,8 @@
 import math
 from datetime import datetime
 
+from models import get_activity_window
+
 # Each validate_* function returns (cleaned_values, error_message).
 # Exactly one of the two is None.
 
@@ -35,6 +37,25 @@ def read_date(data, key, label):
     if parsed is None:
         return None, f"{label} must be a valid date (YYYY-MM-DD)"
     return parsed, None
+
+
+def read_duration(data, activity_date, time):
+    duration = data.get("duration_minutes")
+    if duration in (None, ""):
+        return None, None
+    if isinstance(duration, bool) or not isinstance(duration, int):
+        return None, "Duration must be a whole number of minutes"
+    if duration <= 0:
+        return None, "Duration must be greater than zero"
+    if not time:
+        return None, "Start time is required when a duration is set"
+    if duration > MAX_ID:
+        return None, "Duration is too large"
+    try:
+        get_activity_window(activity_date.isoformat(), time, duration)
+    except OverflowError:
+        return None, "Duration is too large"
+    return duration, None
 
 
 def validate_trip(data):
@@ -99,10 +120,15 @@ def validate_activity(data, trip):
         except ValueError:
             return None, "Time must be in HH:MM format"
 
+    duration, error = read_duration(data, activity_date, time)
+    if error:
+        return None, error
+
     activity = {
         "title": title,
         "date": activity_date.isoformat(),
         "time": time,
+        "duration_minutes": duration,
         "location": clean_text(data, "location"),
         "notes": clean_text(data, "notes"),
     }
