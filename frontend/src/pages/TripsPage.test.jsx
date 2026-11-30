@@ -51,6 +51,17 @@ describe("TripsPage", () => {
     expect(await screen.findByText("Database error")).toBeInTheDocument();
   });
 
+  it("hides the previous trips when a later search fails", async () => {
+    getTrips.mockResolvedValueOnce([goaTrip]).mockRejectedValueOnce(new Error("Database error"));
+    renderPage();
+    expect(await screen.findByText("Goa Trip")).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText("Filter by status"), "ongoing");
+
+    expect(await screen.findByText("Database error")).toBeInTheDocument();
+    expect(screen.queryByText("Goa Trip")).not.toBeInTheDocument();
+  });
+
   it("asks the API for matching trips when searching and filtering", async () => {
     getTrips.mockResolvedValue([]);
     renderPage();
