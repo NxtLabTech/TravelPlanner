@@ -34,6 +34,15 @@ def create_activity(trip_id):
     if error:
         return jsonify(error=error), 400
 
+    # Conflict detection: same date and time within the same trip
+    if activity.get('time'):
+        conflict = get_db().execute(
+            "SELECT id FROM activities WHERE trip_id = ? AND date = ? AND time = ?",
+            (trip_id, activity['date'], activity['time'])
+        ).fetchone()
+        if conflict:
+            return jsonify(error="Activity time conflict"), 400
+
     db = get_db()
     cursor = db.execute(
         """INSERT INTO activities (trip_id, title, date, time, location, notes)
@@ -57,6 +66,15 @@ def update_activity(activity_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
+
+    # Conflict detection on update: same date & time in same trip, excluding self
+    if activity.get('time'):
+        conflict = get_db().execute(
+            "SELECT id FROM activities WHERE trip_id = ? AND date = ? AND time = ? AND id != ?",
+            (existing["trip_id"], activity['date'], activity['time'], activity_id)
+        ).fetchone()
+        if conflict:
+            return jsonify(error="Activity time conflict"), 400
 
     db = get_db()
     db.execute(
