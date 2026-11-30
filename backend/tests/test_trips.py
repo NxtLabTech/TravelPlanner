@@ -22,15 +22,25 @@ def days_from_today(days):
 def test_get_trips_empty(client):
     response = client.get("/api/trips")
     assert response.status_code == 200
-    assert response.get_json() == []
+    assert response.get_json() == {
+        "trips": [],
+        "page": 1,
+        "limit": 10,
+        "total": 0,
+        "total_pages": 0,
+    }
 
 
 def test_get_trips(client, trip):
     response = client.get("/api/trips")
     assert response.status_code == 200
-    trips = response.get_json()
-    assert len(trips) == 1
-    assert trips[0]["name"] == "Goa Trip"
+    data = response.get_json()
+    assert data["page"] == 1
+    assert data["limit"] == 10
+    assert data["total"] == 1
+    assert data["total_pages"] == 1
+    assert len(data["trips"]) == 1
+    assert data["trips"][0]["name"] == "Goa Trip"
 
 
 def test_create_trip(client):
@@ -154,20 +164,20 @@ def test_search_treats_wildcards_as_plain_text(client, trip):
     client.post("/api/trips", json=trip_data(name="100% Fun"))
     client.post("/api/trips", json=trip_data(name="Ski_Trip"))
 
-    assert [t["name"] for t in client.get("/api/trips?search=%25").get_json()] == ["100% Fun"]
-    assert [t["name"] for t in client.get("/api/trips?search=i_T").get_json()] == ["Ski_Trip"]
+    assert [t["name"] for t in client.get("/api/trips?search=%25").get_json()["trips"]] == ["100% Fun"]
+    assert [t["name"] for t in client.get("/api/trips?search=i_T").get_json()["trips"]] == ["Ski_Trip"]
 
 
 def test_search_trips(client, trip):
     client.post("/api/trips", json=trip_data())
 
-    by_name = client.get("/api/trips?search=goa").get_json()
+    by_name = client.get("/api/trips?search=goa").get_json()["trips"]
     assert [t["name"] for t in by_name] == ["Goa Trip"]
 
-    by_destination = client.get("/api/trips?search=MANALI").get_json()
+    by_destination = client.get("/api/trips?search=MANALI").get_json()["trips"]
     assert [t["destination"] for t in by_destination] == ["Manali"]
 
-    assert client.get("/api/trips?search=paris").get_json() == []
+    assert client.get("/api/trips?search=paris").get_json()["trips"] == []
 
 
 def test_filter_trips_by_status(client):
@@ -176,7 +186,7 @@ def test_filter_trips_by_status(client):
     client.post("/api/trips", json=trip_data(name="Next", start_date=days_from_today(5), end_date=days_from_today(9)))
 
     def names(status):
-        return [t["name"] for t in client.get(f"/api/trips?status={status}").get_json()]
+        return [t["name"] for t in client.get(f"/api/trips?status={status}").get_json()["trips"]]
 
     assert names("completed") == ["Past"]
     assert names("ongoing") == ["Now"]
@@ -188,13 +198,94 @@ def test_trip_status_includes_first_and_last_day(client):
     client.post("/api/trips", json=trip_data(name="Starts today", start_date=today, end_date=days_from_today(3)))
     client.post("/api/trips", json=trip_data(name="Ends today", start_date=days_from_today(-3), end_date=today))
 
-    ongoing = client.get("/api/trips?status=ongoing").get_json()
+    ongoing = client.get("/api/trips?status=ongoing").get_json()["trips"]
     assert sorted(t["name"] for t in ongoing) == ["Ends today", "Starts today"]
 
 
 def test_invalid_status_filter(client):
     response = client.get("/api/trips?status=someday")
     assert response.status_code == 400
+
+
+def test_trips_pagination(client):
+    for i in range(1, 6):
+        client.post(
+            "/api/trips",
+            json=trip_data(
+                name=f"Trip {i}",
+                start_date=f"2026-12-0{i}",
+                end_date=f"2026-12-0{i + 1}",
+            ),
+        )
+
+    page1 = client.get("/api/trips?page=1&limit=2").get_json()
+    assert page1["page"] == 1
+    assert page1["limit"] == 2
+    assert page1["total"] == 5
+    assert page1["total_pages"] == 3
+    assert [t["name"] for t in page1["trips"]] == ["Trip 1", "Trip 2"]
+
+    page2 = client.get("/api/trips?page=2&limit=2").get_json()
+    assert page2["page"] == 2
+    assert [t["name"] for t in page2["trips"]] == ["Trip 3", "Trip 4"]
+
+    page3 = client.get("/api/trips?page=3&limit=2").get_json()
+    assert page3["page"] == 3
+    assert [t["name"] for t in page3["trips"]] == ["Trip 5"]
+
+    beyond = client.get("/api/trips?page=4&limit=2").get_json()
+    assert beyond["page"] == 4
+    assert beyond["total"] == 5
+    assert beyond["total_pages"] == 3
+    assert beyond["trips"] == []
+
+
+def test_trips_pagination_with_search_and_status(client):
+    for i in range(1, 4):
+        client.post(
+            "/api/trips",
+            json=trip_data(
+                name=f"Beach {i}",
+                destination="Goa",
+                start_date=days_from_today(i),
+                end_date=days_from_today(i + 1),
+            ),
+        )
+    client.post(
+        "/api/trips",
+        json=trip_data(
+            name="Beach Past",
+            destination="Goa",
+            start_date=days_from_today(-5),
+            end_date=days_from_today(-2),
+        ),
+    )
+
+    data = client.get("/api/trips?search=beach&status=upcoming&page=2&limit=2").get_json()
+    assert data["page"] == 2
+    assert data["limit"] == 2
+    assert data["total"] == 3
+    assert data["total_pages"] == 2
+    assert [t["name"] for t in data["trips"]] == ["Beach 3"]
+
+
+@pytest.mark.parametrize("query", [
+    "page=0",
+    "page=-1",
+    "page=abc",
+    "page=1_0",
+    "page=+1",
+    "page=99999999999999999999",
+    "limit=0",
+    "limit=-5",
+    "limit=abc",
+    "limit=101",
+    "limit=99999999999999999999",
+])
+def test_invalid_pagination_values(client, query):
+    response = client.get(f"/api/trips?{query}")
+    assert response.status_code == 400
+    assert "error" in response.get_json()
 
 
 def test_unknown_route_returns_json(client):

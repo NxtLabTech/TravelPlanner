@@ -1,8 +1,10 @@
+from datetime import date
+
 from flask import Blueprint, jsonify, request
 
 from database import get_db
 from models import TRIP_STATUSES, find_trip, trip_to_dict
-from validation import parse_id, validate_trip
+from validation import parse_id, parse_pagination, validate_trip
 
 bp = Blueprint("trips", __name__, url_prefix="/api/trips")
 
@@ -14,19 +16,49 @@ def list_trips():
     if status and status not in TRIP_STATUSES:
         return jsonify(error=f"Status must be one of: {', '.join(TRIP_STATUSES)}"), 400
 
-    query = "SELECT * FROM trips"
+    page, limit, error = parse_pagination(request.args)
+    if error:
+        return jsonify(error=error), 400
+
+    conditions = []
     params = []
     if search:
-        query += " WHERE name LIKE ? ESCAPE '\\' OR destination LIKE ? ESCAPE '\\'"
+        conditions.append("(name LIKE ? ESCAPE '\\' OR destination LIKE ? ESCAPE '\\')")
         escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        params = [f"%{escaped}%", f"%{escaped}%"]
-    query += " ORDER BY start_date, id"
+        params.extend([f"%{escaped}%", f"%{escaped}%"])
 
-    rows = get_db().execute(query, params).fetchall()
-    trips = [trip_to_dict(row) for row in rows]
     if status:
-        trips = [trip for trip in trips if trip["status"] == status]
-    return jsonify(trips)
+        today = date.today().isoformat()
+        if status == "upcoming":
+            conditions.append("start_date > ?")
+            params.append(today)
+        elif status == "completed":
+            conditions.append("end_date < ?")
+            params.append(today)
+        else:
+            conditions.append("start_date <= ? AND end_date >= ?")
+            params.extend([today, today])
+
+    where_clause = f" WHERE {' AND '.join(conditions)}" if conditions else ""
+
+    db = get_db()
+    total = db.execute(f"SELECT COUNT(*) FROM trips{where_clause}", params).fetchone()[0]
+    total_pages = (total + limit - 1) // limit
+    offset = (page - 1) * limit
+
+    rows = db.execute(
+        f"SELECT * FROM trips{where_clause} ORDER BY start_date, id LIMIT ? OFFSET ?",
+        [*params, limit, offset],
+    ).fetchall()
+    trips = [trip_to_dict(row) for row in rows]
+
+    return jsonify(
+        trips=trips,
+        page=page,
+        limit=limit,
+        total=total,
+        total_pages=total_pages,
+    )
 
 
 @bp.post("")
