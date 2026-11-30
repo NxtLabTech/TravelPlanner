@@ -10,7 +10,7 @@ A small travel planning app. Create trips, keep an itinerary of activities for e
 - Add, edit and delete activities for a trip
 - Itinerary grouped by date
 - Optional start time and duration for activities, with the end time calculated automatically
-- Overlapping activities on the same day are rejected
+- Overlapping activities on the same trip are rejected
 - Search trips by name or destination
 - Filter trips by status: upcoming, ongoing, completed (calculated from the trip dates)
 
@@ -106,8 +106,8 @@ Activities
 | Method | Endpoint | Description |
 | ------ | -------- | ----------- |
 | GET | `/api/trips/<trip_id>/activities` | List a trip's activities, ordered by date and time |
-| POST | `/api/trips/<trip_id>/activities` | Add an activity. Rejected with 409 if it overlaps another activity that day |
-| PUT | `/api/activities/<id>` | Update an activity. Rejected with 409 if it overlaps another activity that day |
+| POST | `/api/trips/<trip_id>/activities` | Add an activity. Rejected with 409 if it overlaps another activity on the trip |
+| PUT | `/api/activities/<id>` | Update an activity. Rejected with 409 if it overlaps another activity on the trip |
 | DELETE | `/api/activities/<id>` | Delete an activity |
 
 Errors are returned as JSON, for example `{"error": "End date cannot be before start date"}`, with status 400 (invalid input), 404 (not found), 409 (overlapping activity) or 500 (server error).
@@ -125,7 +125,7 @@ Example trip:
 }
 ```
 
-Example activity (its date must fall within the trip dates; `time` is the optional start time, `HH:MM`; `duration_minutes` is an optional positive whole number, needs a start time, and the activity must end before midnight):
+Example activity (its date must fall within the trip dates; `time` is the optional start time, `HH:MM`; `duration_minutes` is an optional positive whole number and requires a start time, and activities may cross midnight):
 
 ```json
 {
@@ -138,7 +138,7 @@ Example activity (its date must fall within the trip dates; `time` is the option
 }
 ```
 
-Activity responses also include `end_time` (`HH:MM`, or `null` when there is no duration), for example `"end_time": "12:00"` for the activity above. An activity without a duration occupies only its start time when checking for overlaps; back-to-back activities (one ending at 12:00, the next starting at 12:00) are allowed.
+Activity responses also include `end_time` (`HH:MM`, or `null` when there is no duration) and `end_date` (`YYYY-MM-DD`, or `null` when there is no duration), for example `"end_time": "12:00"` and `"end_date": "2026-11-10"` for the activity above. An activity without a duration occupies only its start time when checking for overlaps; back-to-back activities (one ending at 12:00, the next starting at 12:00) are allowed, and overlaps are checked across midnight into the next day.
 
 ## Running tests
 

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calculateEndTime, formatDate, formatDuration } from "../format.js";
 
 const emptyActivity = { title: "", date: "", time: "", duration_minutes: null, location: "", notes: "" };
 
@@ -15,12 +16,17 @@ function toFormValues(activity) {
   };
 }
 
+function getDurationMinutes(values) {
+  const { duration_hours, duration_mins } = values;
+  const hasDuration = duration_hours !== "" || duration_mins !== "";
+  return hasDuration ? Number(duration_hours || 0) * 60 + Number(duration_mins || 0) : null;
+}
+
 function toActivity(values) {
   const { duration_hours, duration_mins, ...rest } = values;
-  const hasDuration = duration_hours !== "" || duration_mins !== "";
   return {
     ...rest,
-    duration_minutes: hasDuration ? Number(duration_hours || 0) * 60 + Number(duration_mins || 0) : null,
+    duration_minutes: getDurationMinutes(values),
   };
 }
 
@@ -29,6 +35,9 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
   const [activity, setActivity] = useState(() => toFormValues(initialActivity));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const previewDuration = getDurationMinutes(activity);
+  const { endTime, endDate } = calculateEndTime(activity.date, activity.time, previewDuration);
 
   function handleChange(event) {
     setActivity({ ...activity, [event.target.name]: event.target.value });
@@ -83,7 +92,6 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
             name="duration_hours"
             value={activity.duration_hours}
             min="0"
-            max="23"
             step="1"
             onChange={handleChange}
             className={inputClass}
@@ -96,13 +104,20 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
             name="duration_mins"
             value={activity.duration_mins}
             min="0"
-            max="59"
             step="1"
             onChange={handleChange}
             className={inputClass}
           />
         </label>
       </div>
+
+      {endTime && (
+        <p className="text-sm text-gray-600">
+          Ends at {endTime}
+          {activity.date && endDate && endDate !== activity.date ? ` (${formatDate(endDate)})` : ""} ·{" "}
+          {formatDuration(previewDuration)}
+        </p>
+      )}
 
       <label className="block text-sm font-medium">
         Location

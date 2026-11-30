@@ -1,13 +1,14 @@
 import math
 from datetime import datetime
 
+from models import get_activity_window
+
 # Each validate_* function returns (cleaned_values, error_message).
 # Exactly one of the two is None.
 
 
 MAX_ID = 2**63 - 1  # largest integer SQLite can store
 MAX_BUDGET = 10**12
-MINUTES_PER_DAY = 24 * 60
 
 
 def parse_id(value):
@@ -38,12 +39,7 @@ def read_date(data, key, label):
     return parsed, None
 
 
-def time_to_minutes(value):
-    hours, minutes = value.split(":")
-    return int(hours) * 60 + int(minutes)
-
-
-def read_duration(data, time):
+def read_duration(data, activity_date, time):
     duration = data.get("duration_minutes")
     if duration in (None, ""):
         return None, None
@@ -53,9 +49,12 @@ def read_duration(data, time):
         return None, "Duration must be greater than zero"
     if not time:
         return None, "Start time is required when a duration is set"
-    # Activities belong to a single day, so they cannot run past midnight.
-    if time_to_minutes(time) + duration >= MINUTES_PER_DAY:
-        return None, "Activity must end before midnight"
+    if duration > MAX_ID:
+        return None, "Duration is too large"
+    try:
+        get_activity_window(activity_date.isoformat(), time, duration)
+    except OverflowError:
+        return None, "Duration is too large"
     return duration, None
 
 
@@ -121,7 +120,7 @@ def validate_activity(data, trip):
         except ValueError:
             return None, "Time must be in HH:MM format"
 
-    duration, error = read_duration(data, time)
+    duration, error = read_duration(data, activity_date, time)
     if error:
         return None, error
 

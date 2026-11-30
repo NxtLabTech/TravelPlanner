@@ -9,7 +9,15 @@ bp = Blueprint("activities", __name__, url_prefix="/api")
 
 def overlap_error(other):
     other = activity_to_dict(other)
-    times = f"{other['time']}–{other['end_time']}" if other["end_time"] else other["time"]
+    if other["end_time"]:
+        end_display = (
+            f"{other['end_time']} ({other['end_date']})"
+            if other["end_date"] and other["end_date"] != other["date"]
+            else other["end_time"]
+        )
+        times = f"{other['time']}–{end_display}"
+    else:
+        times = other["time"]
     return jsonify(error=f'Overlaps with "{other["title"]}" ({times})'), 409
 
 
@@ -39,8 +47,6 @@ def create_activity(trip_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
-    if activity is None:
-        return jsonify(error="Invalid activity data"), 400
     other = find_overlapping_activity(trip_id, activity)
     if other is not None:
         return overlap_error(other)
@@ -68,8 +74,6 @@ def update_activity(activity_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
-    if activity is None:
-        return jsonify(error="Invalid activity data"), 400
     other = find_overlapping_activity(existing["trip_id"], activity, exclude_id=activity_id)
     if other is not None:
         return overlap_error(other)

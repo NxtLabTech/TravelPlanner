@@ -1,7 +1,6 @@
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from database import get_db
-from validation import time_to_minutes
 
 TRIP_STATUSES = ("upcoming", "ongoing", "completed")
 
@@ -29,43 +28,70 @@ def find_activity(activity_id):
     return get_db().execute("SELECT * FROM activities WHERE id = ?", (activity_id,)).fetchone()
 
 
-def get_end_time(start_time, duration_minutes):
-    if not start_time or not duration_minutes:
+def parse_activity_start(activity_date, start_time):
+    if not activity_date or not start_time:
         return None
-    end = time_to_minutes(start_time) + duration_minutes
-    return f"{end // 60:02d}:{end % 60:02d}"
+    return datetime.strptime(f"{activity_date} {start_time}", "%Y-%m-%d %H:%M")
+
+
+def get_activity_window(activity_date, start_time, duration_minutes):
+    start = parse_activity_start(activity_date, start_time)
+    if start is None or duration_minutes is None:
+        return None
+    return start, start + timedelta(minutes=duration_minutes)
+
+
+def get_end_datetime(activity_date, start_time, duration_minutes):
+    window = get_activity_window(activity_date, start_time, duration_minutes)
+    if window is None:
+        return None, None
+    _, end = window
+    return end.strftime("%H:%M"), end.date().isoformat()
 
 
 def activity_to_dict(row):
     activity = dict(row)
-    activity["end_time"] = get_end_time(activity["time"], activity["duration_minutes"])
+    end_time, end_date = get_end_datetime(
+        activity["date"], activity["time"], activity["duration_minutes"]
+    )
+    activity["end_time"] = end_time
+    activity["end_date"] = end_date
     return activity
 
 
-def time_span(activity):
-    # An activity without a duration occupies just its start minute.
-    start = time_to_minutes(activity["time"])
-    return start, start + (activity["duration_minutes"] or 0)
+def activity_bounds(activity):
+    # An activity without a duration occupies only its start timestamp.
+    start = parse_activity_start(activity["date"], activity["time"])
+    if start is None:
+        return None, None
+    duration = activity["duration_minutes"]
+    end = start + timedelta(minutes=duration) if duration is not None else None
+    return start, end
 
 
-def spans_overlap(first, second):
-    first_start, first_end = first
-    second_start, second_end = second
-    return first_start == second_start or (first_start < second_end and second_start < first_end)
+def spans_overlap(first_start, first_end, second_start, second_end):
+    if first_end is not None and second_end is not None:
+        return first_start < second_end and second_start < first_end
+    if first_end is not None:
+        return first_start <= second_start < first_end
+    if second_end is not None:
+        return second_start <= first_start < second_end
+    return first_start == second_start
 
 
 def find_overlapping_activity(trip_id, activity, exclude_id=None):
-    """Return another activity on the same trip and day whose time range overlaps."""
-    if not activity["time"]:
+    """Return another activity on the same trip whose time window overlaps."""
+    first_start, first_end = activity_bounds(activity)
+    if first_start is None:
         return None
     rows = get_db().execute(
         """SELECT * FROM activities
-           WHERE trip_id = ? AND date = ? AND time != '' AND id IS NOT ?
-           ORDER BY time, id""",
-        (trip_id, activity["date"], exclude_id),
+           WHERE trip_id = ? AND time != '' AND id IS NOT ?
+           ORDER BY date, time, id""",
+        (trip_id, exclude_id),
     ).fetchall()
-    span = time_span(activity)
     for row in rows:
-        if spans_overlap(span, time_span(row)):
+        second_start, second_end = activity_bounds(row)
+        if second_start is not None and spans_overlap(first_start, first_end, second_start, second_end):
             return row
     return None
