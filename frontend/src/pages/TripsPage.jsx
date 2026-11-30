@@ -32,28 +32,36 @@ export default function TripsPage() {
   }, [search, status]);
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Trips</h1>
-        <Link to="/trips/new" className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700">
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">Trips</h1>
+          <p className="mt-1 text-sm text-gray-500">Plan and manage your upcoming travel itineraries.</p>
+        </div>
+        <Link
+          to="/trips/new"
+          className="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 self-start sm:self-auto"
+        >
           Add Trip
         </Link>
       </div>
 
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <input
-          type="search"
-          placeholder="Search by name or destination"
-          aria-label="Search trips"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          className="w-full rounded border border-gray-300 bg-white px-3 py-2"
-        />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <input
+            type="search"
+            placeholder="Search by name or destination"
+            aria-label="Search trips"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-500 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </div>
         <select
           aria-label="Filter by status"
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="rounded border border-gray-300 bg-white px-3 py-2"
+          className="w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2.5 text-sm font-medium text-gray-700 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:w-48 shrink-0"
         >
           <option value="">All trips</option>
           <option value="upcoming">Upcoming</option>
@@ -62,27 +70,31 @@ export default function TripsPage() {
         </select>
       </div>
 
-      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {loading && <p className="text-sm text-gray-500">Loading...</p>}
-      {!loading && !error && trips.length === 0 && <p className="text-gray-500">No trips found.</p>}
+      {!loading && !error && trips.length === 0 && (
+        <div className="rounded-lg border border-dashed border-gray-300 p-8 text-center text-gray-500">
+          No trips found.
+        </div>
+      )}
 
       {trips.length > 0 && (
-        <ul className="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
+        <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 bg-white shadow-sm overflow-hidden">
           {trips.map((trip) => (
             <li key={trip.id}>
               <Link
                 to={`/trips/${trip.id}`}
-                className="flex flex-col gap-2 p-4 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 p-4 hover:bg-gray-50 transition-colors sm:flex-row sm:items-center sm:justify-between"
               >
-                <div>
-                  <p className="font-medium">{trip.name}</p>
-                  <p className="text-sm text-gray-600">{trip.destination}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-gray-900 truncate">{trip.name}</p>
+                  <p className="text-sm text-gray-600 truncate">{trip.destination}</p>
                 </div>
-                <div className="flex items-center gap-4 text-sm text-gray-600">
-                  <span>
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-gray-600 sm:justify-end">
+                  <span className="text-xs sm:text-sm">
                     {formatDate(trip.start_date)} – {formatDate(trip.end_date)}
                   </span>
-                  <span>{formatBudget(trip.budget)}</span>
+                  <span className="font-medium text-gray-900">{formatBudget(trip.budget)}</span>
                   <StatusBadge status={trip.status} />
                 </div>
               </Link>
