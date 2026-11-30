@@ -1,13 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getTrips } from "../services/api.js";
 import { formatBudget, formatDate } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 
+const SORT_COMPARATORS = {
+  start_asc: (a, b) => a.start_date.localeCompare(b.start_date) || a.name.localeCompare(b.name),
+  start_desc: (a, b) => b.start_date.localeCompare(a.start_date) || a.name.localeCompare(b.name),
+  name_asc: (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+  name_desc: (a, b) => b.name.localeCompare(a.name, undefined, { sensitivity: "base" }),
+};
+
+function sortTrips(trips, sortBy) {
+  const comparator = SORT_COMPARATORS[sortBy];
+  if (!comparator) return trips;
+  return [...trips].sort(comparator);
+}
+
 export default function TripsPage() {
   const [trips, setTrips] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [sortBy, setSortBy] = useState("start_asc");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -30,6 +44,8 @@ export default function TripsPage() {
       ignore = true;
     };
   }, [search, status]);
+
+  const sortedTrips = useMemo(() => sortTrips(trips, sortBy), [trips, sortBy]);
 
   return (
     <div>
@@ -60,15 +76,26 @@ export default function TripsPage() {
           <option value="ongoing">Ongoing</option>
           <option value="completed">Completed</option>
         </select>
+        <select
+          aria-label="Sort trips"
+          value={sortBy}
+          onChange={(event) => setSortBy(event.target.value)}
+          className="rounded border border-gray-300 bg-white px-3 py-2"
+        >
+          <option value="start_asc">Start date: Earliest first</option>
+          <option value="start_desc">Start date: Latest first</option>
+          <option value="name_asc">Name: A–Z</option>
+          <option value="name_desc">Name: Z–A</option>
+        </select>
       </div>
 
       {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {loading && <p className="text-sm text-gray-500">Loading...</p>}
-      {!loading && !error && trips.length === 0 && <p className="text-gray-500">No trips found.</p>}
+      {!loading && !error && sortedTrips.length === 0 && <p className="text-gray-500">No trips found.</p>}
 
-      {trips.length > 0 && (
+      {sortedTrips.length > 0 && (
         <ul className="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
-          {trips.map((trip) => (
+          {sortedTrips.map((trip) => (
             <li key={trip.id}>
               <Link
                 to={`/trips/${trip.id}`}
