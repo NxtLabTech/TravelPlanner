@@ -14,6 +14,7 @@ export default function TripsPage() {
   useEffect(() => {
     let ignore = false;
     setLoading(true);
+    setError("");
     getTrips({ search, status })
       .then((data) => {
         if (ignore) return;
@@ -23,6 +24,7 @@ export default function TripsPage() {
       })
       .catch((err) => {
         if (ignore) return;
+        setTrips([]);
         setError(err.message);
         setLoading(false);
       });
@@ -66,7 +68,7 @@ export default function TripsPage() {
       {loading && <p className="text-sm text-gray-500">Loading...</p>}
       {!loading && !error && trips.length === 0 && <p className="text-gray-500">No trips found.</p>}
 
-      {trips.length > 0 && (
+      {!error && trips.length > 0 && (
         <ul className="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
           {trips.map((trip) => (
             <li key={trip.id}>

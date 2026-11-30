@@ -60,4 +60,30 @@ describe("TripsPage", () => {
 
     await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "goa", status: "ongoing" }));
   });
+
+  it("clears previously loaded trips and only shows the error when a filter request fails", async () => {
+    getTrips.mockResolvedValueOnce([goaTrip]);
+    renderPage();
+
+    expect(await screen.findByText("Goa Trip")).toBeInTheDocument();
+
+    getTrips.mockRejectedValue(new Error("Database error"));
+    await userEvent.selectOptions(screen.getByLabelText("Filter by status"), "ongoing");
+
+    expect(await screen.findByText("Database error")).toBeInTheDocument();
+    expect(screen.queryByText("Goa Trip")).not.toBeInTheDocument();
+  });
+
+  it("clears previously loaded trips and only shows the error when a search request fails", async () => {
+    getTrips.mockResolvedValueOnce([goaTrip]);
+    renderPage();
+
+    expect(await screen.findByText("Goa Trip")).toBeInTheDocument();
+
+    getTrips.mockRejectedValue(new Error("Database error"));
+    await userEvent.type(screen.getByLabelText("Search trips"), "kerala");
+
+    expect(await screen.findByText("Database error")).toBeInTheDocument();
+    expect(screen.queryByText("Goa Trip")).not.toBeInTheDocument();
+  });
 });
