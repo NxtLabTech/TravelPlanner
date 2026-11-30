@@ -11,6 +11,7 @@ import {
 import { formatBudget, formatDate } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 import ActivityForm from "../components/ActivityForm.jsx";
+import ConfirmModal from "../components/ConfirmationModal.jsx";
 import Itinerary from "../components/Itinerary.jsx";
 
 export default function TripDetailsPage() {
@@ -21,6 +22,8 @@ export default function TripDetailsPage() {
   const [error, setError] = useState("");
   // null = form hidden, {} = adding a new activity, otherwise the activity being edited
   const [formActivity, setFormActivity] = useState(null);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     Promise.all([getTrip(id), getActivities(id)])
@@ -57,12 +60,17 @@ export default function TripDetailsPage() {
   }
 
   async function handleDeleteTrip() {
-    if (!window.confirm(`Delete "${trip.name}" and all its activities?`)) return;
+    setError("");
+    setDeleting(true);
     try {
       await deleteTrip(id);
+      setShowConfirm(false);
+      setDeleting(false);
       navigate("/");
     } catch (err) {
       setError(err.message);
+      setShowConfirm(false);
+      setDeleting(false);
     }
   }
 
@@ -97,11 +105,20 @@ export default function TripDetailsPage() {
             Edit trip
           </Link>
           <button
-            onClick={handleDeleteTrip}
-            className="rounded border border-red-300 px-4 py-2 text-sm text-red-700"
+            type="button"
+            onClick={() => setShowConfirm(true)}
+            className="rounded border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50"
           >
             Delete trip
           </button>
+          <ConfirmModal
+            open={showConfirm}
+            title="Delete trip"
+            message={`Are you sure you want to delete "${trip.name}"? All activities associated with this trip will also be deleted.`}
+            loading={deleting}
+            onCancel={() => setShowConfirm(false)}
+            onConfirm={handleDeleteTrip}
+          />
         </div>
       </div>
 
