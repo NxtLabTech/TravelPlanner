@@ -62,7 +62,7 @@ describe("TripDetailsPage Activity Operations", () => {
     await userEvent.type(screen.getByLabelText("Activity title"), "Sunset Cruise");
     await userEvent.type(screen.getByLabelText("Date"), "2026-11-12");
 
-    const submitBtn = screen.getByRole("button", { name: "Add Activity" });
+    const submitBtn = screen.getByRole("button", { name: "Add activity" });
     await userEvent.click(submitBtn);
 
     // Verify loading state
@@ -94,7 +94,7 @@ describe("TripDetailsPage Activity Operations", () => {
     const editBtns = screen.getAllByRole("button", { name: "Edit" });
     await userEvent.click(editBtns[0]);
 
-    const saveBtn = screen.getByRole("button", { name: "Save Changes" });
+    const saveBtn = screen.getByRole("button", { name: "Save activity" });
     expect(saveBtn).toBeInTheDocument();
 
     await userEvent.click(saveBtn);

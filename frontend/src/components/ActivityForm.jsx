@@ -12,7 +12,7 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
   const submittingRef = useRef(false);
 
   const isEditing = Boolean(initialActivity.id);
-  const defaultLabel = isEditing ? "Save Changes" : "Add Activity";
+  const defaultLabel = isEditing ? "Save activity" : "Add activity";
   const loadingLabel = isEditing ? "Saving..." : "Adding...";
 
   function handleChange(event) {

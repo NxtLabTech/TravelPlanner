@@ -13,7 +13,7 @@ const initialActivity = {
 };
 
 describe("ActivityForm", () => {
-  it("displays 'Add Activity' initially and 'Adding...' while adding an activity", async () => {
+  it("displays 'Add activity' initially and 'Adding...' while adding an activity", async () => {
     let resolveSubmit;
     const onSubmit = vi.fn(() => new Promise((resolve) => { resolveSubmit = resolve; }));
     render(
@@ -25,7 +25,7 @@ describe("ActivityForm", () => {
       />
     );
 
-    const submitBtn = screen.getByRole("button", { name: "Add Activity" });
+    const submitBtn = screen.getByRole("button", { name: "Add activity" });
     expect(submitBtn).toBeInTheDocument();
     expect(submitBtn).not.toBeDisabled();
 
@@ -47,7 +47,7 @@ describe("ActivityForm", () => {
     resolveSubmit();
   });
 
-  it("displays 'Save Changes' initially and 'Saving...' while editing an activity", async () => {
+  it("displays 'Save activity' initially and 'Saving...' while editing an activity", async () => {
     let resolveSubmit;
     const onSubmit = vi.fn(() => new Promise((resolve) => { resolveSubmit = resolve; }));
     render(
@@ -60,7 +60,7 @@ describe("ActivityForm", () => {
       />
     );
 
-    const saveBtn = screen.getByRole("button", { name: "Save Changes" });
+    const saveBtn = screen.getByRole("button", { name: "Save activity" });
     expect(saveBtn).toBeInTheDocument();
     expect(saveBtn).not.toBeDisabled();
 
@@ -85,11 +85,11 @@ describe("ActivityForm", () => {
       />
     );
 
-    const saveBtn = screen.getByRole("button", { name: "Save Changes" });
+    const saveBtn = screen.getByRole("button", { name: "Save activity" });
     await userEvent.click(saveBtn);
 
     expect(await screen.findByText("Activity date must be within the trip dates")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Save Changes" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Save activity" })).not.toBeDisabled();
     expect(screen.getByLabelText("Activity title")).toHaveValue("Visit Fort");
   });
 
@@ -105,7 +105,7 @@ describe("ActivityForm", () => {
       />
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save activity" }));
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
   });
 });

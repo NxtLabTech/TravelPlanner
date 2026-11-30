@@ -14,7 +14,7 @@ function groupByDate(activities) {
   return groups;
 }
 
-export default function Itinerary({ activities, onEdit, onDelete, deletingId, deletingIds }) {
+export default function Itinerary({ activities, onEdit, onDelete, deletingIds }) {
   if (activities.length === 0) {
     return <p className="text-sm text-gray-500">No activities yet.</p>;
   }
@@ -26,9 +26,7 @@ export default function Itinerary({ activities, onEdit, onDelete, deletingId, de
           <h3 className="mb-2 text-sm font-semibold text-gray-600">{formatDate(group.date)}</h3>
           <ul className="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
             {group.activities.map((activity) => {
-              const isDeleting =
-                (deletingIds && typeof deletingIds.has === "function" ? deletingIds.has(activity.id) : false) ||
-                deletingId === activity.id;
+              const isDeleting = Boolean(deletingIds?.has?.(activity.id));
 
               return (
                 <li key={activity.id} className="flex items-start justify-between gap-4 p-3">

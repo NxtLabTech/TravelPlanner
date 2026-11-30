@@ -50,7 +50,6 @@ export default function TripDetailsPage() {
   async function handleDeleteActivity(activity) {
     if (deletingRef.current.has(activity.id)) return;
     if (!window.confirm(`Delete "${activity.title}"?`)) return;
-    if (deletingRef.current.has(activity.id)) return;
 
     deletingRef.current.add(activity.id);
     setDeletingIds(new Set(deletingRef.current));
@@ -159,7 +158,7 @@ export default function TripDetailsPage() {
             initialActivity={formActivity.id ? formActivity : undefined}
             minDate={trip.start_date}
             maxDate={trip.end_date}
-            submitLabel={formActivity.id ? "Save Changes" : "Add Activity"}
+            submitLabel={formActivity.id ? "Save activity" : "Add activity"}
             onSubmit={handleSaveActivity}
             onCancel={() => setFormActivity(null)}
           />

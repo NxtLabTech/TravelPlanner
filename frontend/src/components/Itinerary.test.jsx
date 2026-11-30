@@ -35,7 +35,7 @@ describe("Itinerary", () => {
   });
 
   it("displays Deleting... and disables the button for the activity being deleted", () => {
-    render(<Itinerary activities={activities} onEdit={vi.fn()} onDelete={vi.fn()} deletingId={2} />);
+    render(<Itinerary activities={activities} onEdit={vi.fn()} onDelete={vi.fn()} deletingIds={new Set([2])} />);
 
     const deletingBtn = screen.getByRole("button", { name: "Deleting..." });
     expect(deletingBtn).toBeInTheDocument();
