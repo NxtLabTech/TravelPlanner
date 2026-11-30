@@ -1,5 +1,8 @@
 import math
+import re
 from datetime import datetime
+
+TIME_REGEX = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 # Each validate_* function returns (cleaned_values, error_message).
 # Exactly one of the two is None.
@@ -92,12 +95,13 @@ def validate_activity(data, trip):
     if not parse_date(trip["start_date"]) <= activity_date <= parse_date(trip["end_date"]):
         return None, "Activity date must be within the trip dates"
 
-    time = clean_text(data, "time")
-    if time:
-        try:
-            time = datetime.strptime(time, "%H:%M").strftime("%H:%M")
-        except ValueError:
-            return None, "Time must be in HH:MM format"
+    raw_time = data.get("time")
+    if raw_time in (None, ""):
+        time = ""
+    elif not isinstance(raw_time, str) or not TIME_REGEX.match(raw_time.strip()):
+        return None, "Time must be in HH:MM format"
+    else:
+        time = raw_time.strip()
 
     activity = {
         "title": title,
