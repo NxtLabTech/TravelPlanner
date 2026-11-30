@@ -23,6 +23,7 @@ export default function TripsPage() {
       })
       .catch((err) => {
         if (ignore) return;
+        setTrips([]);
         setError(err.message);
         setLoading(false);
       });
