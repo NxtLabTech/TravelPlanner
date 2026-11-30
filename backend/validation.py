@@ -7,6 +7,9 @@ from datetime import datetime
 
 MAX_ID = 2**63 - 1  # largest integer SQLite can store
 MAX_BUDGET = 10**12
+DEFAULT_PAGE = 1
+DEFAULT_LIMIT = 10
+MAX_LIMIT = 100
 
 
 def parse_id(value):
@@ -14,6 +17,29 @@ def parse_id(value):
         return None
     number = int(value)
     return number if 0 < number <= MAX_ID else None
+
+
+def parse_pagination(args, default_page=DEFAULT_PAGE, default_limit=DEFAULT_LIMIT, max_limit=MAX_LIMIT):
+    raw_page = args.get("page", "")
+    if raw_page == "":
+        page = default_page
+    else:
+        page = parse_id(raw_page)
+        if page is None:
+            return None, None, "Page must be a positive integer"
+
+    raw_limit = args.get("limit", "")
+    if raw_limit == "":
+        limit = default_limit
+    else:
+        limit = parse_id(raw_limit)
+        if limit is None or limit > max_limit:
+            return None, None, f"Limit must be an integer between 1 and {max_limit}"
+
+    if (page - 1) * limit > MAX_ID:
+        return None, None, "Page is too large"
+
+    return page, limit, None
 
 
 def parse_date(value):
