@@ -4,6 +4,9 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  esbuild: {
+    jsxInject: `import React from 'react'`,
+  },
   server: {
     proxy: {
       "/api": "http://127.0.0.1:5000",

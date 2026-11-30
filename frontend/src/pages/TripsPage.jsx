@@ -4,20 +4,32 @@ import { getTrips } from "../services/api.js";
 import { formatBudget, formatDate } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 
+const PAGE_LIMIT = 10;
+
 export default function TripsPage() {
   const [trips, setTrips] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Reset to page 1 whenever search or status changes
+  useEffect(() => {
+    setPage(1);
+  }, [search, status]);
 
   useEffect(() => {
     let ignore = false;
     setLoading(true);
-    getTrips({ search, status })
+    getTrips({ search, status, page, limit: PAGE_LIMIT })
       .then((data) => {
         if (ignore) return;
-        setTrips(data);
+        setTrips(data.trips);
+        setTotal(data.total);
+        setTotalPages(data.total_pages);
         setError("");
         setLoading(false);
       })
@@ -29,7 +41,7 @@ export default function TripsPage() {
     return () => {
       ignore = true;
     };
-  }, [search, status]);
+  }, [search, status, page]);
 
   return (
     <div>
@@ -89,6 +101,34 @@ export default function TripsPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {/* Pagination controls */}
+      {!loading && !error && (
+        <div className="mt-4 flex items-center justify-between text-sm text-gray-600">
+          <button
+            aria-label="Previous page"
+            onClick={() => setPage((p) => p - 1)}
+            disabled={page <= 1}
+            className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            ← Previous
+          </button>
+
+          <span aria-live="polite">
+            Page {page} of {totalPages}
+            {total > 0 && <span className="ml-2 text-gray-400">({total} trip{total !== 1 ? "s" : ""})</span>}
+          </span>
+
+          <button
+            aria-label="Next page"
+            onClick={() => setPage((p) => p + 1)}
+            disabled={page >= totalPages}
+            className="rounded border border-gray-300 px-3 py-1 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Next →
+          </button>
+        </div>
       )}
     </div>
   );

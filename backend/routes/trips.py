@@ -2,9 +2,12 @@ from flask import Blueprint, jsonify, request
 
 from database import get_db
 from models import TRIP_STATUSES, find_trip, trip_to_dict
-from validation import parse_id, validate_trip
+from validation import parse_id, parse_pagination, validate_trip
 
 bp = Blueprint("trips", __name__, url_prefix="/api/trips")
+
+DEFAULT_PAGE = 1
+DEFAULT_LIMIT = 10
 
 
 @bp.get("")
@@ -13,6 +16,13 @@ def list_trips():
     status = request.args.get("status", "").strip().lower()
     if status and status not in TRIP_STATUSES:
         return jsonify(error=f"Status must be one of: {', '.join(TRIP_STATUSES)}"), 400
+
+    page, limit, pagination_error = parse_pagination(
+        request.args.get("page", DEFAULT_PAGE),
+        request.args.get("limit", DEFAULT_LIMIT),
+    )
+    if pagination_error:
+        return jsonify(error=pagination_error), 400
 
     query = "SELECT * FROM trips"
     params = []
@@ -26,7 +36,19 @@ def list_trips():
     trips = [trip_to_dict(row) for row in rows]
     if status:
         trips = [trip for trip in trips if trip["status"] == status]
-    return jsonify(trips)
+
+    total = len(trips)
+    total_pages = max(1, -(-total // limit))  # ceiling division
+    offset = (page - 1) * limit
+    page_trips = trips[offset: offset + limit]
+
+    return jsonify(
+        trips=page_trips,
+        page=page,
+        limit=limit,
+        total=total,
+        total_pages=total_pages,
+    )
 
 
 @bp.post("")
