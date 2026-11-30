@@ -7,6 +7,7 @@ from datetime import datetime
 
 MAX_ID = 2**63 - 1  # largest integer SQLite can store
 MAX_BUDGET = 10**12
+MAX_LIMIT = 100
 
 
 def parse_id(value):
@@ -35,6 +36,31 @@ def read_date(data, key, label):
     if parsed is None:
         return None, f"{label} must be a valid date (YYYY-MM-DD)"
     return parsed, None
+
+
+def parse_pagination(page_str, limit_str):
+    """Parse and validate page and limit query parameters.
+
+    Returns (page, limit, error). Exactly one of (page+limit) or error is None.
+    Defaults: page=1, limit=10. Maximum limit is MAX_LIMIT.
+    """
+    try:
+        page = int(page_str)
+    except (TypeError, ValueError):
+        return None, None, "Page must be a positive integer"
+    if page < 1:
+        return None, None, "Page must be a positive integer"
+
+    try:
+        limit = int(limit_str)
+    except (TypeError, ValueError):
+        return None, None, "Limit must be a positive integer"
+    if limit < 1:
+        return None, None, "Limit must be a positive integer"
+    if limit > MAX_LIMIT:
+        return None, None, f"Limit cannot exceed {MAX_LIMIT}"
+
+    return page, limit, None
 
 
 def validate_trip(data):
