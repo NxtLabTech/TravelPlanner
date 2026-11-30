@@ -46,5 +46,6 @@ describe("TripForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Create trip" }));
 
     expect(await screen.findByText("End date cannot be before start date")).toBeInTheDocument();
+    expect(screen.getByLabelText("End date")).toHaveAttribute("aria-invalid", "true");
   });
 });

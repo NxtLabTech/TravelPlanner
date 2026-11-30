@@ -59,15 +59,15 @@ Add the following tokens to `frontend/src/index.css`:
 const statusConfig = {
   upcoming: {
     badge: "bg-amber-50 text-amber-800 border-amber-200",
-    dot: "bg-amber-500",
+    dot: "bg-amber-700",
   },
   ongoing: {
     badge: "bg-emerald-50 text-emerald-800 border-emerald-200",
-    dot: "bg-emerald-500 animate-pulse",
+    dot: "bg-emerald-700 animate-status-pulse",
   },
   completed: {
     badge: "bg-slate-100 text-slate-700 border-slate-300",
-    dot: "bg-slate-400",
+    dot: "bg-slate-600",
   },
 };
 
@@ -86,20 +86,20 @@ export default function StatusBadge({ status }) {
 
 ## 3. Form Input & Validation Ergonomics
 
-### Standard Input Class
+### Standard Input Class (WCAG 2.1 AA)
 ```css
-w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs focus:border-sky-500 focus:outline-none focus:ring-2 focus:ring-sky-500/20 transition-all min-h-[44px]
+w-full rounded-xl border border-slate-500 bg-white px-3.5 py-2.5 text-base sm:text-sm text-slate-900 placeholder:text-slate-500 shadow-xs focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-700/20 transition-all min-h-[44px]
 ```
 
 ### Invalid / Error Input Class
 ```css
-border-rose-500 bg-rose-50/20 text-rose-900 placeholder:text-rose-300 focus:border-rose-500 focus:ring-rose-500/20
+border-rose-600 bg-rose-50/30 text-rose-900 focus:border-rose-700 focus:ring-rose-600/20
 ```
 
-### Button Classes
-- **Primary Button**: `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 active:bg-sky-800 text-white text-sm font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:opacity-50 min-h-[44px]`
-- **Secondary Button**: `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 min-h-[44px]`
-- **Destructive Button**: `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 min-h-[44px]`
+### Button Classes (WCAG 2.1 AA >= 4.5:1)
+- **Primary Button**: `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 active:bg-sky-900 text-white text-sm font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:ring-offset-2 disabled:opacity-50 min-h-[44px]`
+- **Secondary Button**: `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-500 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:ring-offset-2 min-h-[44px]`
+- **Destructive Button**: `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600 focus-visible:ring-offset-2 min-h-[44px]`
 
 ---
 

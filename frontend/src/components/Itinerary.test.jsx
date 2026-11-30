@@ -33,4 +33,20 @@ describe("Itinerary", () => {
     expect(onEdit).toHaveBeenCalledWith(activities[0]);
     expect(onDelete).toHaveBeenCalledWith(activities[1]);
   });
+
+  it("shows an empty state for dates without scheduled activities and invokes onAddForDate", async () => {
+    const onAddForDate = vi.fn();
+    render(
+      <Itinerary
+        activities={[activities[0]]}
+        startDate="2026-11-10"
+        endDate="2026-11-11"
+        onAddForDate={onAddForDate}
+      />
+    );
+
+    expect(screen.getByText(/Free day/i)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Add activity for this date" }));
+    expect(onAddForDate).toHaveBeenCalledWith("2026-11-11");
+  });
 });

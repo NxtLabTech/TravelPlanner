@@ -60,4 +60,14 @@ describe("TripsPage", () => {
 
     await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "goa", status: "ongoing" }));
   });
+
+  it("clears active search and status filter from the empty state", async () => {
+    getTrips.mockResolvedValue([]);
+    renderPage();
+
+    await userEvent.type(screen.getByLabelText("Search trips"), "goa");
+    await userEvent.click(await screen.findByRole("button", { name: "Clear filters" }));
+
+    await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "", status: "" }));
+  });
 });

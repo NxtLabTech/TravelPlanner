@@ -76,7 +76,7 @@ export default function Itinerary({
           </svg>
         </div>
         <p className="text-sm font-semibold text-slate-800">No activities yet.</p>
-        <p className="text-xs text-slate-500 mt-1">
+        <p className="text-xs text-slate-600 mt-1">
           Click &quot;Add activity&quot; above to begin scheduling your daily tours, sights, and reservations.
         </p>
       </div>
@@ -143,7 +143,7 @@ export default function Itinerary({
                       )}
 
                       {activity.notes && (
-                        <p className="text-xs text-slate-500 italic bg-slate-50 p-2 rounded-lg border border-slate-100 mt-1">
+                        <p className="text-xs text-slate-600 italic bg-slate-50 p-2 rounded-lg border border-slate-100 mt-1">
                           {activity.notes}
                         </p>
                       )}
@@ -154,14 +154,14 @@ export default function Itinerary({
                       <button
                         type="button"
                         onClick={() => onEdit(activity)}
-                        className="touch-target px-3 py-1.5 rounded-lg text-sky-600 hover:text-sky-800 hover:bg-sky-50 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500 min-h-[36px]"
+                        className="touch-target min-h-[44px] min-w-[44px] px-3 py-2 rounded-lg text-sky-700 hover:text-sky-800 hover:bg-sky-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => onDelete(activity)}
-                        className="touch-target px-3 py-1.5 rounded-lg text-rose-600 hover:text-rose-800 hover:bg-rose-50 transition-colors focus:outline-none focus:ring-2 focus:ring-rose-500 min-h-[36px]"
+                        className="touch-target min-h-[44px] min-w-[44px] px-3 py-2 rounded-lg text-rose-700 hover:text-rose-800 hover:bg-rose-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
                       >
                         Delete
                       </button>
@@ -171,17 +171,17 @@ export default function Itinerary({
               </ul>
             ) : (
               /* Empty state for date without scheduled activities */
-              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-4 text-center">
-                <p className="text-xs font-medium text-slate-500 mb-2">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4 text-center">
+                <p className="text-xs font-medium text-slate-600 mb-2">
                   Free day — No scheduled activities for this date
                 </p>
                 {onAddForDate && (
                   <button
                     type="button"
                     onClick={() => onAddForDate(group.date)}
-                    className="touch-target inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sky-700 text-xs font-semibold shadow-xs transition-colors"
+                    className="touch-target inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-500 bg-white hover:bg-slate-50 text-sky-700 text-xs font-semibold shadow-xs transition-colors min-h-[44px]"
                   >
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
                     </svg>
                     <span>Add activity for this date</span>
