@@ -33,4 +33,26 @@ describe("Itinerary", () => {
     expect(onEdit).toHaveBeenCalledWith(activities[0]);
     expect(onDelete).toHaveBeenCalledWith(activities[1]);
   });
+
+  it("shows Deleting... and disables buttons only for activities being deleted", () => {
+    render(
+      <Itinerary
+        activities={activities}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        deletingIds={[2]}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "Deleting..." })).toBeDisabled();
+    const editButtons = screen.getAllByRole("button", { name: "Edit" });
+    expect(editButtons[0]).toBeEnabled();
+    expect(editButtons[1]).toBeDisabled();
+    expect(editButtons[2]).toBeEnabled();
+
+    const deleteButtons = screen.getAllByRole("button", { name: "Delete" });
+    expect(deleteButtons).toHaveLength(2);
+    expect(deleteButtons[0]).toBeEnabled();
+    expect(deleteButtons[1]).toBeEnabled();
+  });
 });
