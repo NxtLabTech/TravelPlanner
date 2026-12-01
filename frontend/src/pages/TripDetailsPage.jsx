@@ -130,6 +130,17 @@ export default function TripDetailsPage() {
         )}
       </dl>
 
+      <section
+        aria-label="Budget summary"
+        className="mt-4 flex items-center justify-between rounded border border-gray-200 bg-white p-4 text-sm"
+      >
+        <div>
+          <h2 className="font-semibold text-gray-900">Budget summary</h2>
+          <p className="text-gray-500">Total trip budget</p>
+        </div>
+        <p className="text-lg font-semibold text-gray-900">{formatBudget(trip.budget ?? 0)}</p>
+      </section>
+
       <div className="mt-8 mb-3 flex items-center justify-between">
         <h2 className="text-xl font-semibold">Itinerary</h2>
         {!formActivity && (
