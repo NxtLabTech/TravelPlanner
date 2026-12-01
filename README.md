@@ -92,11 +92,11 @@ The SQLite database is stored in `backend/travelplanner.db`. Set the `DATABASE_P
 
 ### Document uploads
 
-Uploaded documents are stored in `backend/uploads/` by default. Configure the storage location and limits with these environment variables:
+Uploaded documents are stored outside the repository in `~/.travelplanner/uploads` by default. Configure the storage location and limits with these environment variables:
 
 | Variable | Default | Description |
 | -------- | ------- | ----------- |
-| `UPLOAD_DIR` | `backend/uploads/` | Directory where uploaded files are stored |
+| `UPLOAD_DIR` | `~/.travelplanner/uploads` | Directory where uploaded files are stored |
 | `MAX_UPLOAD_SIZE` | `10485760` (10 MB) | Maximum upload size in bytes |
 
 Supported file types: PDF, JPG, JPEG, PNG, GIF, WebP, DOC, DOCX, XLS, XLSX, TXT.

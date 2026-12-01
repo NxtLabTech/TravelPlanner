@@ -21,6 +21,14 @@ def _get_upload_dir():
     return upload_dir
 
 
+def _safe_file_path(upload_dir, stored_filename):
+    base = os.path.realpath(upload_dir)
+    target = os.path.realpath(os.path.join(base, stored_filename))
+    if not target.startswith(base + os.sep):
+        return None
+    return target
+
+
 @bp.post("/trips/<trip_id>/documents")
 def upload_document(trip_id):
     trip_id = parse_id(trip_id)
@@ -33,7 +41,7 @@ def upload_document(trip_id):
     name = request.form.get("name", "").strip()
     category = request.form.get("category", "").strip()
 
-    max_size = current_app.config.get("MAX_CONTENT_LENGTH", 10 * 1024 * 1024)
+    max_size = current_app.config.get("MAX_FILE_SIZE", 10 * 1024 * 1024)
     cleaned, error = validate_document_upload(
         file, name, category, DOCUMENT_CATEGORIES, max_file_size=max_size
     )
@@ -106,9 +114,9 @@ def download_document(document_id):
         return jsonify(error="Document not found"), 404
 
     upload_dir = _get_upload_dir()
-    file_path = os.path.join(upload_dir, doc["stored_filename"])
+    file_path = _safe_file_path(upload_dir, doc["stored_filename"])
 
-    if not os.path.isfile(file_path):
+    if file_path is None or not os.path.isfile(file_path):
         current_app.logger.error("File missing from storage: %s", doc["stored_filename"])
         return jsonify(error="File not found in storage"), 404
 
@@ -131,11 +139,12 @@ def delete_document(document_id):
 
     # Delete the physical file
     upload_dir = _get_upload_dir()
-    file_path = os.path.join(upload_dir, doc["stored_filename"])
-    try:
-        os.remove(file_path)
-    except OSError:
-        current_app.logger.warning("Could not delete file: %s", file_path)
+    file_path = _safe_file_path(upload_dir, doc["stored_filename"])
+    if file_path:
+        try:
+            os.remove(file_path)
+        except OSError:
+            current_app.logger.warning("Could not delete file: %s", file_path)
 
     db = get_db()
     db.execute("DELETE FROM documents WHERE id = ?", (document_id,))

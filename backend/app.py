@@ -18,11 +18,12 @@ def create_app(database_path=None):
         "DATABASE_PATH", os.path.join(BASE_DIR, "travelplanner.db")
     )
     app.config["UPLOAD_DIR"] = os.environ.get(
-        "UPLOAD_DIR", os.path.join(BASE_DIR, "uploads")
+        "UPLOAD_DIR", os.path.join(os.path.expanduser("~"), ".travelplanner", "uploads")
     )
-    app.config["MAX_CONTENT_LENGTH"] = int(
-        os.environ.get("MAX_UPLOAD_SIZE", 10 * 1024 * 1024)
-    )
+    max_upload_size = int(os.environ.get("MAX_UPLOAD_SIZE", 10 * 1024 * 1024))
+    app.config["MAX_FILE_SIZE"] = max_upload_size
+    # Allow 1 MB headroom for multipart form boundary and metadata fields.
+    app.config["MAX_CONTENT_LENGTH"] = max_upload_size + 1024 * 1024
     init_db(app.config["DATABASE"])
 
     app.teardown_appcontext(close_db)

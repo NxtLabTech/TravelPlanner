@@ -54,7 +54,7 @@ export default function DocumentList({ documents, onDownload, onDelete, deleting
 function formatUploadDate(iso) {
   if (!iso) return "";
   // uploaded_at comes as "YYYY-MM-DD HH:MM:SS" from SQLite
-  const dateOnly = iso.split(" ")[0];
+  const dateOnly = iso.split(/[ T]/)[0];
   return formatDate(dateOnly);
 }
 

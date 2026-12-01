@@ -75,7 +75,7 @@ export async function uploadDocument(tripId, { name, category, file }) {
 
 export function downloadDocument(documentId) {
   // Trigger browser download via a direct link
-  window.open(`/api/documents/${documentId}/download`, "_blank");
+  window.open(`/api/documents/${documentId}/download`, "_blank", "noopener,noreferrer");
 }
 
 export function deleteDocument(id) {

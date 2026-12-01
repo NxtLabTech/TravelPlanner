@@ -1,13 +1,6 @@
 import io
 import os
 
-import pytest
-
-
-def make_file(name="ticket.pdf", content=b"%PDF-1.4 test content", mime="application/pdf"):
-    """Create a file-like tuple for multipart upload."""
-    return (io.BytesIO(content), name, mime)
-
 
 def upload(client, trip_id, name="Flight to Goa", category="Flight Ticket",
            filename="ticket.pdf", content=b"%PDF-1.4 test content", mime="application/pdf"):
@@ -112,9 +105,29 @@ class TestDocumentValidation:
         assert response.get_json()["error"] == "File is empty"
 
     def test_oversized_file_rejected(self, client, trip):
+        client.application.config["MAX_FILE_SIZE"] = 50
+        response = upload(client, trip["id"], content=b"A" * 100)
+        assert response.status_code == 400
+        assert "exceeds maximum size" in response.get_json()["error"]
+
+    def test_oversized_request_returns_413(self, client, trip):
         client.application.config["MAX_CONTENT_LENGTH"] = 50
         response = upload(client, trip["id"], content=b"A" * 100)
-        assert response.status_code in (400, 413)
+        assert response.status_code == 413
+
+    def test_path_traversal_stripped_from_original_filename(self, client, trip, upload_dir):
+        response = upload(client, trip["id"], filename="../../secret/ticket.pdf")
+        assert response.status_code == 201
+        doc = response.get_json()
+        assert doc["original_filename"] == "ticket.pdf"
+
+    def test_default_upload_dir_is_outside_repo(self, tmp_path):
+        from app import BASE_DIR, create_app
+
+        app = create_app(str(tmp_path / "default_dir_test.db"))
+        repo_root = os.path.dirname(BASE_DIR)
+        upload_dir = os.path.realpath(app.config["UPLOAD_DIR"])
+        assert not upload_dir.startswith(os.path.realpath(repo_root) + os.sep)
 
     def test_missing_trip(self, client):
         response = upload(client, 999)
@@ -233,7 +246,7 @@ class TestDocumentDeletion:
         assert response.status_code == 404  # trip itself is gone
 
     def test_list_after_deletion(self, client, trip, upload_dir):
-        doc1 = upload(client, trip["id"], name="Keep").get_json()
+        upload(client, trip["id"], name="Keep")
         doc2 = upload(client, trip["id"], name="Remove").get_json()
         client.delete(f"/api/documents/{doc2['id']}")
 
