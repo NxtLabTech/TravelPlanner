@@ -2,15 +2,20 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   createActivity,
+  createExpense,
   deleteActivity,
+  deleteExpense,
   deleteTrip,
   getActivities,
+  getExpenses,
   getTrip,
   updateActivity,
+  updateExpense,
 } from "../services/api.js";
 import { formatBudget, formatDate } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 import ActivityForm from "../components/ActivityForm.jsx";
+import ExpensesSection from "../components/ExpensesSection.jsx";
 import Itinerary from "../components/Itinerary.jsx";
 
 export default function TripDetailsPage() {
@@ -18,21 +23,47 @@ export default function TripDetailsPage() {
   const navigate = useNavigate();
   const [trip, setTrip] = useState(null);
   const [activities, setActivities] = useState([]);
+  const [expenses, setExpenses] = useState([]);
   const [error, setError] = useState("");
   // null = form hidden, {} = adding a new activity, otherwise the activity being edited
   const [formActivity, setFormActivity] = useState(null);
 
   useEffect(() => {
-    Promise.all([getTrip(id), getActivities(id)])
-      .then(([tripData, activityData]) => {
+    Promise.all([getTrip(id), getActivities(id), getExpenses(id)])
+      .then(([tripData, activityData, expenseData]) => {
         setTrip(tripData);
         setActivities(activityData);
+        setExpenses(expenseData);
       })
       .catch((err) => setError(err.message));
   }, [id]);
 
   async function reloadActivities() {
     setActivities(await getActivities(id));
+  }
+
+  async function reloadExpenses() {
+    setExpenses(await getExpenses(id));
+  }
+
+  async function handleSaveExpense(expenseId, expense) {
+    if (expenseId) {
+      await updateExpense(expenseId, expense);
+    } else {
+      await createExpense(id, expense);
+    }
+    await reloadExpenses();
+  }
+
+  async function handleDeleteExpense(expense) {
+    if (!window.confirm(`Delete expense "${expense.title}"?`)) return;
+    setError("");
+    try {
+      await deleteExpense(expense.id);
+      await reloadExpenses();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function handleSaveActivity(activity) {
@@ -157,6 +188,13 @@ export default function TripDetailsPage() {
       )}
 
       <Itinerary activities={activities} onEdit={setFormActivity} onDelete={handleDeleteActivity} />
+
+      <ExpensesSection
+        expenses={expenses}
+        budget={trip.budget}
+        onSave={handleSaveExpense}
+        onDelete={handleDeleteExpense}
+      />
     </div>
   );
 }

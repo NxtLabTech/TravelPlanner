@@ -107,3 +107,34 @@ def validate_activity(data, trip):
         "notes": clean_text(data, "notes"),
     }
     return activity, None
+
+
+def validate_expense(data):
+    if not isinstance(data, dict):
+        return None, "Request body must be a JSON object"
+
+    title = clean_text(data, "title")
+    if not title:
+        return None, "Title is required"
+
+    amount = data.get("amount")
+    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not math.isfinite(amount):
+        return None, "Amount must be a positive number"
+    if amount <= 0:
+        return None, "Amount must be greater than zero"
+    if amount > MAX_BUDGET:
+        return None, "Amount is too large"
+
+    expense_date, error = read_date(data, "date", "Date")
+    if error:
+        return None, error
+
+    category = clean_text(data, "category") or "Other"
+    expense = {
+        "title": title,
+        "amount": amount,
+        "category": category,
+        "date": expense_date.isoformat(),
+        "notes": clean_text(data, "notes"),
+    }
+    return expense, None
