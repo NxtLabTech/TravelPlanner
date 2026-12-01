@@ -4,10 +4,18 @@ import { getTrips } from "../services/api.js";
 import { formatBudget, formatDate } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 
+const SORT_COMPARATORS = {
+  date_asc: (a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id,
+  date_desc: (a, b) => b.start_date.localeCompare(a.start_date) || a.id - b.id,
+  name_asc: (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }) || a.id - b.id,
+  name_desc: (a, b) => b.name.localeCompare(a.name, undefined, { sensitivity: "base" }) || a.id - b.id,
+};
+
 export default function TripsPage() {
   const [trips, setTrips] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [sortBy, setSortBy] = useState("date_asc");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -60,6 +68,17 @@ export default function TripsPage() {
           <option value="ongoing">Ongoing</option>
           <option value="completed">Completed</option>
         </select>
+        <select
+          aria-label="Sort trips"
+          value={sortBy}
+          onChange={(event) => setSortBy(event.target.value)}
+          className="rounded border border-gray-300 bg-white px-3 py-2"
+        >
+          <option value="date_asc">Start date: Earliest first</option>
+          <option value="date_desc">Start date: Latest first</option>
+          <option value="name_asc">Name: A–Z</option>
+          <option value="name_desc">Name: Z–A</option>
+        </select>
       </div>
 
       {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -68,7 +87,7 @@ export default function TripsPage() {
 
       {trips.length > 0 && (
         <ul className="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
-          {trips.map((trip) => (
+          {[...trips].sort(SORT_COMPARATORS[sortBy] || SORT_COMPARATORS.date_asc).map((trip) => (
             <li key={trip.id}>
               <Link
                 to={`/trips/${trip.id}`}
