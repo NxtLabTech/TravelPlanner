@@ -69,12 +69,18 @@ def update_trip(trip_id):
         return jsonify(error=error), 400
 
     db = get_db()
-    outside_dates = db.execute(
-        "SELECT COUNT(*) FROM activities WHERE trip_id = ? AND (date < ? OR date > ?)",
+    outside_rows = db.execute(
+        "SELECT DISTINCT date FROM activities WHERE trip_id = ? AND (date < ? OR date > ?) ORDER BY date",
         (trip_id, trip["start_date"], trip["end_date"]),
-    ).fetchone()[0]
-    if outside_dates:
-        return jsonify(error="Some activities fall outside the new trip dates. Edit or delete them first"), 400
+    ).fetchall()
+    if outside_rows:
+        conflict_dates = ", ".join(row["date"] for row in outside_rows)
+        return (
+            jsonify(
+                error=f"Some activities fall outside the new trip dates ({conflict_dates}). Edit or delete them first"
+            ),
+            400,
+        )
 
     db.execute(
         """UPDATE trips SET name = :name, destination = :destination, start_date = :start_date,
