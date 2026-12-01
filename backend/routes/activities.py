@@ -6,6 +6,30 @@ from validation import parse_id, validate_activity
 
 bp = Blueprint("activities", __name__, url_prefix="/api")
 
+DUPLICATE_ACTIVITY_ERROR = "An identical activity already exists for this trip"
+
+
+def has_duplicate_activity(db, trip_id, activity, exclude_activity_id=None):
+    query = """
+        SELECT 1 FROM activities
+        WHERE trip_id = ?
+          AND title = ? COLLATE NOCASE
+          AND date = ?
+          AND time = ?
+          AND location = ? COLLATE NOCASE
+    """
+    params = [
+        trip_id,
+        activity["title"],
+        activity["date"],
+        activity["time"],
+        activity["location"],
+    ]
+    if exclude_activity_id is not None:
+        query += " AND id != ?"
+        params.append(exclude_activity_id)
+    return db.execute(query, params).fetchone() is not None
+
 
 @bp.get("/trips/<trip_id>/activities")
 def list_activities(trip_id):
@@ -35,6 +59,9 @@ def create_activity(trip_id):
         return jsonify(error=error), 400
 
     db = get_db()
+    if has_duplicate_activity(db, trip_id, activity):
+        return jsonify(error=DUPLICATE_ACTIVITY_ERROR), 409
+
     cursor = db.execute(
         """INSERT INTO activities (trip_id, title, date, time, location, notes)
            VALUES (:trip_id, :title, :date, :time, :location, :notes)""",
@@ -59,6 +86,9 @@ def update_activity(activity_id):
         return jsonify(error=error), 400
 
     db = get_db()
+    if has_duplicate_activity(db, existing["trip_id"], activity, exclude_activity_id=activity_id):
+        return jsonify(error=DUPLICATE_ACTIVITY_ERROR), 409
+
     db.execute(
         """UPDATE activities SET title = :title, date = :date, time = :time,
            location = :location, notes = :notes WHERE id = :id""",

@@ -111,3 +111,76 @@ def test_activity_allowed_on_first_and_last_trip_day(client, trip):
 def test_update_activity_invalid_date(client, activity):
     response = client.put(f"/api/activities/{activity['id']}", json=activity_data(date="2027-01-01"))
     assert response.status_code == 400
+
+
+def test_create_duplicate_activity_rejected(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+    payload = activity_data(title="Visit Baga Beach", date="2026-11-11", time="10:00", location="Baga Beach")
+    assert client.post(url, json=payload).status_code == 201
+
+    duplicate = client.post(url, json={**payload, "notes": "Different notes"})
+    assert duplicate.status_code == 409
+    assert duplicate.get_json() == {"error": "An identical activity already exists for this trip"}
+    assert len(client.get(url).get_json()) == 1
+
+
+@pytest.mark.parametrize("changes", [
+    {"title": "Visit Calangute Beach"},
+    {"date": "2026-11-12"},
+    {"time": "11:00"},
+    {"location": "Calangute Beach"},
+])
+def test_non_duplicate_activities_allowed(client, trip, changes):
+    url = f"/api/trips/{trip['id']}/activities"
+    base = activity_data(title="Beach Walk", date="2026-11-11", time="10:00", location="Baga Beach")
+    assert client.post(url, json=base).status_code == 201
+    assert client.post(url, json={**base, **changes}).status_code == 201
+
+
+def test_same_activity_allowed_in_different_trips(client, trip, activity):
+    other = client.post("/api/trips", json={
+        "name": "Second Goa Trip",
+        "destination": "Goa",
+        "start_date": "2026-11-10",
+        "end_date": "2026-11-14",
+    }).get_json()
+    response = client.post(
+        f"/api/trips/{other['id']}/activities",
+        json={
+            "title": activity["title"],
+            "date": activity["date"],
+            "time": activity["time"],
+            "location": activity["location"],
+        },
+    )
+    assert response.status_code == 201
+
+
+def test_update_activity_allows_self_and_rejects_duplicate_of_other(client, trip, activity):
+    url = f"/api/trips/{trip['id']}/activities"
+    second = client.post(url, json=activity_data(title="Lunch", date="2026-11-10", time="13:00", location="Shack")).get_json()
+
+    # Updating notes on the same activity succeeds
+    self_update = client.put(
+        f"/api/activities/{activity['id']}",
+        json={
+            "title": activity["title"],
+            "date": activity["date"],
+            "time": activity["time"],
+            "location": activity["location"],
+            "notes": "Updated notes",
+        },
+    )
+    assert self_update.status_code == 200
+
+    # Updating second activity to match the first fails with 409
+    conflict = client.put(
+        f"/api/activities/{second['id']}",
+        json={
+            "title": activity["title"],
+            "date": activity["date"],
+            "time": activity["time"],
+            "location": activity["location"],
+        },
+    )
+    assert conflict.status_code == 409
