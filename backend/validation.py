@@ -16,6 +16,20 @@ def parse_id(value):
     return number if 0 < number <= MAX_ID else None
 
 
+def parse_positive_int(raw, default, label, max_value=MAX_ID):
+    if raw is None:
+        return default, None
+    value = raw.strip()
+    if not (value.isascii() and value.isdigit()):
+        return None, f"{label} must be a positive integer"
+    number = int(value)
+    if number < 1:
+        return None, f"{label} must be a positive integer"
+    if number > max_value:
+        return None, f"{label} cannot exceed {max_value}"
+    return number, None
+
+
 def parse_date(value):
     try:
         return datetime.strptime(value, "%Y-%m-%d").date()

@@ -4,32 +4,49 @@ import { getTrips } from "../services/api.js";
 import { formatBudget, formatDate } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 
+const PAGE_SIZE = 10;
+
 export default function TripsPage() {
   const [trips, setTrips] = useState([]);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let ignore = false;
     setLoading(true);
-    getTrips({ search, status })
+    getTrips({ search, status, page, limit: PAGE_SIZE })
       .then((data) => {
         if (ignore) return;
-        setTrips(data);
+        setTrips(data.trips);
+        setTotalPages(data.total_pages);
         setError("");
         setLoading(false);
       })
       .catch((err) => {
         if (ignore) return;
+        setTrips([]);
+        setTotalPages(0);
         setError(err.message);
         setLoading(false);
       });
     return () => {
       ignore = true;
     };
-  }, [search, status]);
+  }, [search, status, page]);
+
+  function handleSearchChange(event) {
+    setSearch(event.target.value);
+    setPage(1);
+  }
+
+  function handleStatusChange(event) {
+    setStatus(event.target.value);
+    setPage(1);
+  }
 
   return (
     <div>
@@ -46,13 +63,13 @@ export default function TripsPage() {
           placeholder="Search by name or destination"
           aria-label="Search trips"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={handleSearchChange}
           className="w-full rounded border border-gray-300 bg-white px-3 py-2"
         />
         <select
           aria-label="Filter by status"
           value={status}
-          onChange={(event) => setStatus(event.target.value)}
+          onChange={handleStatusChange}
           className="rounded border border-gray-300 bg-white px-3 py-2"
         >
           <option value="">All trips</option>
@@ -89,6 +106,30 @@ export default function TripsPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {!error && totalPages > 0 && (
+        <div className="mt-4 flex items-center justify-between text-sm">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((current) => Math.max(1, current - 1))}
+            className="rounded border border-gray-300 bg-white px-3 py-1.5 disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <span className="text-gray-600">
+            Page {page} of {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+            className="rounded border border-gray-300 bg-white px-3 py-1.5 disabled:opacity-50"
+          >
+            Next
+          </button>
+        </div>
       )}
     </div>
   );
