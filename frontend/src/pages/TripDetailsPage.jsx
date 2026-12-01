@@ -11,6 +11,7 @@ import {
 import { formatBudget, formatDate } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 import ActivityForm from "../components/ActivityForm.jsx";
+import DestinationMap from "../components/DestinationMap.jsx";
 import Itinerary from "../components/Itinerary.jsx";
 
 export default function TripDetailsPage() {
@@ -129,6 +130,8 @@ export default function TripDetailsPage() {
           </div>
         )}
       </dl>
+
+      <DestinationMap destination={trip.destination} />
 
       <div className="mt-8 mb-3 flex items-center justify-between">
         <h2 className="text-xl font-semibold">Itinerary</h2>
