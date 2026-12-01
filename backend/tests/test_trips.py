@@ -128,7 +128,47 @@ def test_update_trip_dates_cannot_leave_activities_outside(client, trip, activit
     response = client.put(f"/api/trips/{trip['id']}", json=data)
     assert response.status_code == 400
     assert "activities fall outside" in response.get_json()["error"]
+    assert "2026-11-10" in response.get_json()["error"]
     assert client.get(f"/api/trips/{trip['id']}").get_json()["start_date"] == "2026-11-10"
+
+
+def test_update_trip_end_date_cannot_leave_activities_outside(client, trip):
+    client.post(
+        f"/api/trips/{trip['id']}/activities",
+        json={"title": "Late dinner", "date": "2026-11-14", "time": "20:00"},
+    )
+    data = trip_data(
+        name="Shortened Goa Trip",
+        start_date="2026-11-10",
+        end_date="2026-11-12",
+        budget=12000,
+    )
+    response = client.put(f"/api/trips/{trip['id']}", json=data)
+    assert response.status_code == 400
+    assert "activities fall outside" in response.get_json()["error"]
+    assert "2026-11-14" in response.get_json()["error"]
+
+    unchanged = client.get(f"/api/trips/{trip['id']}").get_json()
+    assert unchanged["name"] == "Goa Trip"
+    assert unchanged["end_date"] == "2026-11-14"
+    assert unchanged["budget"] == 20000
+
+
+def test_update_trip_dates_rejects_multiple_conflicting_activities(client, trip, activity):
+    client.post(
+        f"/api/trips/{trip['id']}/activities",
+        json={"title": "Departure", "date": "2026-11-14", "time": "09:00"},
+    )
+    data = trip_data(start_date="2026-11-15", end_date="2026-11-18")
+    response = client.put(f"/api/trips/{trip['id']}", json=data)
+    assert response.status_code == 400
+    error = response.get_json()["error"]
+    assert "2026-11-10" in error
+    assert "2026-11-14" in error
+
+    unchanged = client.get(f"/api/trips/{trip['id']}").get_json()
+    assert unchanged["start_date"] == "2026-11-10"
+    assert unchanged["end_date"] == "2026-11-14"
 
 
 def test_update_trip_dates_allowed_when_activities_still_fit(client, trip, activity):
