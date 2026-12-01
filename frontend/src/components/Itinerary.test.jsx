@@ -33,4 +33,33 @@ describe("Itinerary", () => {
     expect(onEdit).toHaveBeenCalledWith(activities[0]);
     expect(onDelete).toHaveBeenCalledWith(activities[1]);
   });
+
+  it("filters activities case-insensitively by title and location while preserving grouping", async () => {
+    const richActivities = [
+      { id: 1, title: "Morning Swim", date: "2026-11-10", time: "08:00", location: "Baga Beach", notes: "" },
+      { id: 2, title: "City Museum Tour", date: "2026-11-10", time: "11:00", location: "Panaji", notes: "" },
+      { id: 3, title: "Dinner", date: "2026-11-11", time: "20:00", location: "Museum Road", notes: "" },
+    ];
+    render(<Itinerary activities={richActivities} />);
+
+    const searchInput = screen.getByLabelText("Search activities");
+    await userEvent.type(searchInput, "MUSEUM");
+
+    expect(screen.queryByText("Morning Swim")).not.toBeInTheDocument();
+    expect(screen.getByText("City Museum Tour")).toBeInTheDocument();
+    expect(screen.getByText("Dinner")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(2);
+
+    await userEvent.clear(searchInput);
+    await userEvent.type(searchInput, "   ");
+    expect(screen.getByText("Morning Swim")).toBeInTheDocument();
+  });
+
+  it("shows 'No activities found' when search has no matches", async () => {
+    render(<Itinerary activities={activities} />);
+
+    await userEvent.type(screen.getByLabelText("Search activities"), "nonexistent");
+    expect(screen.getByText("No activities found")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
 });
