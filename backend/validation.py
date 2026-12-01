@@ -1,4 +1,5 @@
 import math
+import os
 from datetime import datetime
 
 # Each validate_* function returns (cleaned_values, error_message).
@@ -107,3 +108,80 @@ def validate_activity(data, trip):
         "notes": clean_text(data, "notes"),
     }
     return activity, None
+
+
+# --- Document validation ---
+
+ALLOWED_EXTENSIONS = {
+    ".pdf", ".jpg", ".jpeg", ".png", ".gif", ".webp",
+    ".doc", ".docx", ".xls", ".xlsx", ".txt",
+}
+
+ALLOWED_MIME_TYPES = {
+    "application/pdf",
+    "image/jpeg", "image/png", "image/gif", "image/webp",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "text/plain",
+}
+
+MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB default
+
+
+def _format_size_limit(size_bytes):
+    if size_bytes >= 1024 * 1024 and size_bytes % (1024 * 1024) == 0:
+        return f"{size_bytes // (1024 * 1024)} MB"
+    if size_bytes >= 1024:
+        return f"{size_bytes // 1024} KB"
+    return f"{size_bytes} bytes"
+
+
+def validate_document_upload(file, name, category, allowed_categories, max_file_size=MAX_FILE_SIZE):
+    """Validate a document upload.  Returns (cleaned, error)."""
+    if not name or not name.strip():
+        return None, "Document name is required"
+    name = name.strip()
+
+    if not category or not category.strip():
+        return None, "Document category is required"
+    category = category.strip()
+    if category not in allowed_categories:
+        return None, f"Category must be one of: {', '.join(allowed_categories)}"
+
+    if file is None or not file.filename or not file.filename.strip():
+        return None, "No file provided"
+
+    # Strip any client-supplied directory components to prevent path traversal.
+    original_filename = os.path.basename(file.filename.replace("\\", "/")).strip()
+    if not original_filename:
+        return None, "No file provided"
+
+    ext = os.path.splitext(original_filename)[1].lower()
+    if ext not in ALLOWED_EXTENSIONS:
+        return None, f"File type '{ext}' is not allowed"
+
+    # Determine file size without buffering oversized payloads into memory.
+    file.stream.seek(0, os.SEEK_END)
+    file_size = file.stream.tell()
+    file.stream.seek(0)
+
+    if file_size == 0:
+        return None, "File is empty"
+
+    if file_size > max_file_size:
+        return None, f"File exceeds maximum size of {_format_size_limit(max_file_size)}"
+
+    # Check MIME type
+    mime_type = file.content_type or "application/octet-stream"
+    if mime_type not in ALLOWED_MIME_TYPES:
+        return None, f"MIME type '{mime_type}' is not allowed"
+
+    return {
+        "name": name,
+        "category": category,
+        "original_filename": original_filename,
+        "mime_type": mime_type,
+        "file_size": file_size,
+    }, None
