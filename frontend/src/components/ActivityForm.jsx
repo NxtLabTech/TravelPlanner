@@ -5,10 +5,19 @@ const emptyActivity = { title: "", date: "", time: "", location: "", notes: "" }
 const inputClass = "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2";
 
 // minDate / maxDate are the trip's start and end dates.
-export default function ActivityForm({ initialActivity = emptyActivity, minDate, maxDate, submitLabel, onSubmit, onCancel }) {
+export default function ActivityForm({
+  initialActivity = emptyActivity,
+  minDate,
+  maxDate,
+  submitLabel,
+  loadingLabel,
+  onSubmit,
+  onCancel,
+}) {
   const [activity, setActivity] = useState(initialActivity);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const pendingLabel = loadingLabel ?? (initialActivity?.id ? "Saving..." : "Adding...");
 
   function handleChange(event) {
     setActivity({ ...activity, [event.target.name]: event.target.value });
@@ -16,12 +25,14 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (saving) return;
     setError("");
     setSaving(true);
     try {
       await onSubmit(activity);
     } catch (err) {
       setError(err.message);
+    } finally {
       setSaving(false);
     }
   }
@@ -71,9 +82,14 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
           disabled={saving}
           className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
-          {submitLabel}
+          {saving ? pendingLabel : submitLabel}
         </button>
-        <button type="button" onClick={onCancel} className="rounded border border-gray-300 px-4 py-2 text-sm">
+        <button
+          type="button"
+          onClick={onCancel}
+          disabled={saving}
+          className="rounded border border-gray-300 px-4 py-2 text-sm disabled:opacity-50"
+        >
           Cancel
         </button>
       </div>

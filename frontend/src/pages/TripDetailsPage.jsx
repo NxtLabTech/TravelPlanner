@@ -21,6 +21,7 @@ export default function TripDetailsPage() {
   const [error, setError] = useState("");
   // null = form hidden, {} = adding a new activity, otherwise the activity being edited
   const [formActivity, setFormActivity] = useState(null);
+  const [deletingActivityIds, setDeletingActivityIds] = useState([]);
 
   useEffect(() => {
     Promise.all([getTrip(id), getActivities(id)])
@@ -46,13 +47,18 @@ export default function TripDetailsPage() {
   }
 
   async function handleDeleteActivity(activity) {
+    if (deletingActivityIds.includes(activity.id)) return;
     if (!window.confirm(`Delete "${activity.title}"?`)) return;
     setError("");
+    setDeletingActivityIds((prev) => [...prev, activity.id]);
     try {
       await deleteActivity(activity.id);
+      setFormActivity((current) => (current?.id === activity.id ? null : current));
       await reloadActivities();
     } catch (err) {
       setError(err.message);
+    } finally {
+      setDeletingActivityIds((prev) => prev.filter((itemId) => itemId !== activity.id));
     }
   }
 
@@ -150,13 +156,19 @@ export default function TripDetailsPage() {
             minDate={trip.start_date}
             maxDate={trip.end_date}
             submitLabel={formActivity.id ? "Save activity" : "Add activity"}
+            loadingLabel={formActivity.id ? "Saving..." : "Adding..."}
             onSubmit={handleSaveActivity}
             onCancel={() => setFormActivity(null)}
           />
         </div>
       )}
 
-      <Itinerary activities={activities} onEdit={setFormActivity} onDelete={handleDeleteActivity} />
+      <Itinerary
+        activities={activities}
+        onEdit={setFormActivity}
+        onDelete={handleDeleteActivity}
+        deletingIds={deletingActivityIds}
+      />
     </div>
   );
 }
