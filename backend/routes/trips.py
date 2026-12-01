@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, request
 
 from database import get_db
 from models import TRIP_STATUSES, find_trip, trip_to_dict
+from services.weather import WeatherUnavailableError, fetch_destination_weather
 from validation import parse_id, validate_trip
 
 bp = Blueprint("trips", __name__, url_prefix="/api/trips")
@@ -98,3 +99,19 @@ def delete_trip(trip_id):
     db.execute("DELETE FROM trips WHERE id = ?", (trip_id,))
     db.commit()
     return jsonify(message="Trip deleted")
+
+
+@bp.get("/<trip_id>/weather")
+def get_trip_weather(trip_id):
+    trip_id = parse_id(trip_id)
+    if trip_id is None:
+        return jsonify(error="Invalid trip id"), 400
+    row = find_trip(trip_id)
+    if row is None:
+        return jsonify(error="Trip not found"), 404
+
+    try:
+        weather = fetch_destination_weather(row["destination"])
+    except WeatherUnavailableError as exc:
+        return jsonify(error=str(exc)), exc.status_code
+    return jsonify(weather)
