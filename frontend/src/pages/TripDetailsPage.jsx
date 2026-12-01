@@ -19,6 +19,7 @@ export default function TripDetailsPage() {
   const [trip, setTrip] = useState(null);
   const [activities, setActivities] = useState([]);
   const [error, setError] = useState("");
+  const [deletingTrip, setDeletingTrip] = useState(false);
   // null = form hidden, {} = adding a new activity, otherwise the activity being edited
   const [formActivity, setFormActivity] = useState(null);
 
@@ -58,11 +59,14 @@ export default function TripDetailsPage() {
 
   async function handleDeleteTrip() {
     if (!window.confirm(`Delete "${trip.name}" and all its activities?`)) return;
+    setError("");
+    setDeletingTrip(true);
     try {
       await deleteTrip(id);
       navigate("/");
-    } catch (err) {
-      setError(err.message);
+    } catch {
+      setError("Unable to delete the trip. Please try again.");
+      setDeletingTrip(false);
     }
   }
 
@@ -98,9 +102,10 @@ export default function TripDetailsPage() {
           </Link>
           <button
             onClick={handleDeleteTrip}
-            className="rounded border border-red-300 px-4 py-2 text-sm text-red-700"
+            disabled={deletingTrip}
+            className="rounded border border-red-300 px-4 py-2 text-sm text-red-700 disabled:opacity-50"
           >
-            Delete trip
+            {deletingTrip ? "Deleting..." : "Delete trip"}
           </button>
         </div>
       </div>
