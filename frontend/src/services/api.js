@@ -34,6 +34,10 @@ export function deleteTrip(id) {
   return request("DELETE", `/api/trips/${id}`);
 }
 
+export function getTripWeather(id) {
+  return request("GET", `/api/trips/${id}/weather`);
+}
+
 export function getActivities(tripId) {
   return request("GET", `/api/trips/${tripId}/activities`);
 }

@@ -6,6 +6,7 @@ import {
   deleteTrip,
   getActivities,
   getTrip,
+  getTripWeather,
   updateActivity,
 } from "../services/api.js";
 import { formatBudget, formatDate } from "../format.js";
@@ -18,6 +19,9 @@ export default function TripDetailsPage() {
   const navigate = useNavigate();
   const [trip, setTrip] = useState(null);
   const [activities, setActivities] = useState([]);
+  const [weather, setWeather] = useState(null);
+  const [weatherLoading, setWeatherLoading] = useState(true);
+  const [weatherError, setWeatherError] = useState("");
   const [error, setError] = useState("");
   // null = form hidden, {} = adding a new activity, otherwise the activity being edited
   const [formActivity, setFormActivity] = useState(null);
@@ -29,6 +33,26 @@ export default function TripDetailsPage() {
         setActivities(activityData);
       })
       .catch((err) => setError(err.message));
+
+    let ignore = false;
+    setWeatherLoading(true);
+    setWeatherError("");
+    getTripWeather(id)
+      .then((data) => {
+        if (ignore) return;
+        setWeather(data);
+        setWeatherLoading(false);
+      })
+      .catch(() => {
+        if (ignore) return;
+        setWeather(null);
+        setWeatherError("Weather information is currently unavailable.");
+        setWeatherLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
   }, [id]);
 
   async function reloadActivities() {
@@ -129,6 +153,34 @@ export default function TripDetailsPage() {
           </div>
         )}
       </dl>
+
+      <section aria-labelledby="weather-heading" className="mt-6 rounded border border-gray-200 bg-white p-4">
+        <h2 id="weather-heading" className="text-lg font-semibold">
+          Weather
+        </h2>
+        {weatherLoading && <p className="mt-2 text-sm text-gray-500">Loading weather...</p>}
+        {!weatherLoading && weatherError && <p className="mt-2 text-sm text-gray-600">{weatherError}</p>}
+        {!weatherLoading && weather && (
+          <dl className="mt-3 grid gap-4 text-sm sm:grid-cols-4">
+            <div>
+              <dt className="text-gray-500">Temperature</dt>
+              <dd className="mt-1 font-medium">{weather.temperature_c}°C</dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">Condition</dt>
+              <dd className="mt-1 font-medium">{weather.condition}</dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">Humidity</dt>
+              <dd className="mt-1 font-medium">{weather.humidity}%</dd>
+            </div>
+            <div>
+              <dt className="text-gray-500">Wind speed</dt>
+              <dd className="mt-1 font-medium">{weather.wind_speed_kmh} km/h</dd>
+            </div>
+          </dl>
+        )}
+      </section>
 
       <div className="mt-8 mb-3 flex items-center justify-between">
         <h2 className="text-xl font-semibold">Itinerary</h2>
