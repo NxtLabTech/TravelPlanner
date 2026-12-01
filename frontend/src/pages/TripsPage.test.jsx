@@ -60,4 +60,37 @@ describe("TripsPage", () => {
 
     await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "goa", status: "ongoing" }));
   });
+
+  it("clears previous trips when a subsequent search or filter request fails", async () => {
+    getTrips
+      .mockResolvedValueOnce([goaTrip])
+      .mockRejectedValueOnce(new Error("Server error"));
+    renderPage();
+
+    expect(await screen.findByText("Goa Trip")).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText("Filter by status"), "completed");
+
+    expect(await screen.findByText("Server error")).toBeInTheDocument();
+    expect(screen.queryByText("Goa Trip")).not.toBeInTheDocument();
+    expect(screen.queryByText("No trips found.")).not.toBeInTheDocument();
+  });
+
+  it("recovers and shows trips when a later request succeeds after an error", async () => {
+    getTrips
+      .mockResolvedValueOnce([goaTrip])
+      .mockRejectedValueOnce(new Error("Network error"))
+      .mockResolvedValueOnce([goaTrip]);
+    renderPage();
+
+    expect(await screen.findByText("Goa Trip")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Search trips"), "x");
+    expect(await screen.findByText("Network error")).toBeInTheDocument();
+    expect(screen.queryByText("Goa Trip")).not.toBeInTheDocument();
+
+    await userEvent.clear(screen.getByLabelText("Search trips"));
+    expect(await screen.findByText("Goa Trip")).toBeInTheDocument();
+    expect(screen.queryByText("Network error")).not.toBeInTheDocument();
+  });
 });
