@@ -56,8 +56,31 @@ describe("TripsPage", () => {
     renderPage();
 
     await userEvent.type(screen.getByLabelText("Search trips"), "goa");
-    await userEvent.selectOptions(screen.getByLabelText("Filter by status"), "ongoing");
+    await userEvent.click(screen.getByRole("button", { name: "Ongoing" }));
 
     await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "goa", status: "ongoing" }));
+    expect(screen.getByRole("button", { name: "Ongoing" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "All Trips" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByText("No trips match your current filter.")).toBeInTheDocument();
+  });
+
+  it("supports switching between all quick status filter buttons", async () => {
+    getTrips.mockResolvedValue([goaTrip]);
+    renderPage();
+
+    const allButton = screen.getByRole("button", { name: "All Trips" });
+    expect(allButton).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Upcoming" }));
+    await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "", status: "upcoming" }));
+    expect(screen.getByRole("button", { name: "Upcoming" })).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(screen.getByRole("button", { name: "Completed" }));
+    await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "", status: "completed" }));
+    expect(screen.getByRole("button", { name: "Completed" })).toHaveAttribute("aria-pressed", "true");
+
+    await userEvent.click(allButton);
+    await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "", status: "" }));
+    expect(allButton).toHaveAttribute("aria-pressed", "true");
   });
 });
