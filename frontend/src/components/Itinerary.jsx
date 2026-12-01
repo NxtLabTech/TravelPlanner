@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatDate } from "../format.js";
 
 // Activities arrive sorted by date and time, so grouping is a single pass.
@@ -15,6 +16,21 @@ function groupByDate(activities) {
 }
 
 export default function Itinerary({ activities, onEdit, onDelete }) {
+  const [deletingActivityIds, setDeletingActivityIds] = useState(() => new Set());
+
+  async function handleDelete(activity) {
+    setDeletingActivityIds((current) => new Set(current).add(activity.id));
+    try {
+      await onDelete(activity);
+    } finally {
+      setDeletingActivityIds((current) => {
+        const remaining = new Set(current);
+        remaining.delete(activity.id);
+        return remaining;
+      });
+    }
+  }
+
   if (activities.length === 0) {
     return <p className="text-sm text-gray-500">No activities yet.</p>;
   }
@@ -39,8 +55,12 @@ export default function Itinerary({ activities, onEdit, onDelete }) {
                   <button onClick={() => onEdit(activity)} className="text-blue-600 hover:underline">
                     Edit
                   </button>
-                  <button onClick={() => onDelete(activity)} className="text-red-600 hover:underline">
-                    Delete
+                  <button
+                    onClick={() => handleDelete(activity)}
+                    disabled={deletingActivityIds.has(activity.id)}
+                    className="text-red-600 hover:underline disabled:opacity-50"
+                  >
+                    {deletingActivityIds.has(activity.id) ? "Deleting..." : "Delete"}
                   </button>
                 </div>
               </li>
