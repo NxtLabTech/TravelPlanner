@@ -19,6 +19,8 @@ export default function TripDetailsPage() {
   const [trip, setTrip] = useState(null);
   const [activities, setActivities] = useState([]);
   const [error, setError] = useState("");
+  const [confirmDeleteTrip, setConfirmDeleteTrip] = useState(false);
+  const [deletingTrip, setDeletingTrip] = useState(false);
   // null = form hidden, {} = adding a new activity, otherwise the activity being edited
   const [formActivity, setFormActivity] = useState(null);
 
@@ -56,13 +58,16 @@ export default function TripDetailsPage() {
     }
   }
 
-  async function handleDeleteTrip() {
-    if (!window.confirm(`Delete "${trip.name}" and all its activities?`)) return;
+  async function handleConfirmDeleteTrip() {
+    setError("");
+    setDeletingTrip(true);
     try {
       await deleteTrip(id);
       navigate("/");
     } catch (err) {
       setError(err.message);
+      setConfirmDeleteTrip(false);
+      setDeletingTrip(false);
     }
   }
 
@@ -97,13 +102,47 @@ export default function TripDetailsPage() {
             Edit trip
           </Link>
           <button
-            onClick={handleDeleteTrip}
+            type="button"
+            onClick={() => {
+              setError("");
+              setConfirmDeleteTrip(true);
+            }}
             className="rounded border border-red-300 px-4 py-2 text-sm text-red-700"
           >
             Delete trip
           </button>
         </div>
       </div>
+
+      {confirmDeleteTrip && (
+        <div
+          role="alertdialog"
+          aria-label="Confirm trip deletion"
+          className="mt-4 rounded border border-red-200 bg-red-50 p-4"
+        >
+          <p className="text-sm text-red-900">
+            Are you sure you want to delete this trip? All activities associated with this trip will also be deleted.
+          </p>
+          <div className="mt-3 flex gap-3">
+            <button
+              type="button"
+              disabled={deletingTrip}
+              onClick={handleConfirmDeleteTrip}
+              className="rounded bg-red-600 px-4 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              {deletingTrip ? "Deleting..." : "Delete"}
+            </button>
+            <button
+              type="button"
+              disabled={deletingTrip}
+              onClick={() => setConfirmDeleteTrip(false)}
+              className="rounded border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       <dl className="mt-4 grid gap-4 rounded border border-gray-200 bg-white p-4 text-sm sm:grid-cols-4">
         <div>
