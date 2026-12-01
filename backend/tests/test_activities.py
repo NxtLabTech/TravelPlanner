@@ -111,3 +111,32 @@ def test_activity_allowed_on_first_and_last_trip_day(client, trip):
 def test_update_activity_invalid_date(client, activity):
     response = client.put(f"/api/activities/{activity['id']}", json=activity_data(date="2027-01-01"))
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize("valid_time", ["00:00", "09:00", "12:30", "18:45", "23:59"])
+def test_create_activity_valid_24h_times(client, trip, valid_time):
+    response = client.post(
+        f"/api/trips/{trip['id']}/activities",
+        json=activity_data(time=valid_time),
+    )
+    assert response.status_code == 201
+    assert response.get_json()["time"] == valid_time
+
+
+@pytest.mark.parametrize("invalid_time", ["9:00", "25:00", "24:00", "12:75", "abc", "10:2", "10:00:00", 1000])
+def test_create_activity_rejects_invalid_times(client, trip, invalid_time):
+    response = client.post(
+        f"/api/trips/{trip['id']}/activities",
+        json=activity_data(time=invalid_time),
+    )
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Time must be in HH:MM format"}
+
+
+def test_update_activity_rejects_invalid_time(client, activity):
+    response = client.put(
+        f"/api/activities/{activity['id']}",
+        json=activity_data(time="9:00"),
+    )
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Time must be in HH:MM format"}
