@@ -11,10 +11,12 @@ async function request(method, url, body) {
   return data;
 }
 
-export function getTrips({ search = "", status = "" } = {}) {
+export function getTrips({ search = "", status = "", page = 1, limit = 10 } = {}) {
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (status) params.set("status", status);
+  params.set("page", String(page));
+  params.set("limit", String(limit));
   return request("GET", `/api/trips?${params}`);
 }
 

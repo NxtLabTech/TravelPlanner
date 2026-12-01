@@ -1,10 +1,16 @@
+import math
+
 from flask import Blueprint, jsonify, request
 
 from database import get_db
 from models import TRIP_STATUSES, find_trip, trip_to_dict
-from validation import parse_id, validate_trip
+from validation import MAX_ID, parse_id, parse_positive_int, validate_trip
 
 bp = Blueprint("trips", __name__, url_prefix="/api/trips")
+
+DEFAULT_PAGE = 1
+DEFAULT_LIMIT = 10
+MAX_LIMIT = 100
 
 
 @bp.get("")
@@ -13,6 +19,13 @@ def list_trips():
     status = request.args.get("status", "").strip().lower()
     if status and status not in TRIP_STATUSES:
         return jsonify(error=f"Status must be one of: {', '.join(TRIP_STATUSES)}"), 400
+
+    page, error = parse_positive_int(request.args.get("page"), DEFAULT_PAGE, "Page", MAX_ID)
+    if error:
+        return jsonify(error=error), 400
+    limit, error = parse_positive_int(request.args.get("limit"), DEFAULT_LIMIT, "Limit", MAX_LIMIT)
+    if error:
+        return jsonify(error=error), 400
 
     query = "SELECT * FROM trips"
     params = []
@@ -26,7 +39,17 @@ def list_trips():
     trips = [trip_to_dict(row) for row in rows]
     if status:
         trips = [trip for trip in trips if trip["status"] == status]
-    return jsonify(trips)
+
+    total = len(trips)
+    total_pages = math.ceil(total / limit) if total else 0
+    start = (page - 1) * limit
+    return jsonify({
+        "trips": trips[start : start + limit],
+        "page": page,
+        "limit": limit,
+        "total": total,
+        "total_pages": total_pages,
+    })
 
 
 @bp.post("")
