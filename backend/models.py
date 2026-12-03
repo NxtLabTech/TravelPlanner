@@ -2,6 +2,7 @@ from datetime import date
 
 from database import get_db
 
+DEFAULT_TIMEZONE = "UTC"
 TRIP_STATUSES = ("upcoming", "ongoing", "completed")
 
 
@@ -16,6 +17,8 @@ def get_trip_status(start_date, end_date):
 
 def trip_to_dict(row):
     trip = dict(row)
+    if not trip.get("timezone"):
+        trip["timezone"] = DEFAULT_TIMEZONE
     trip["status"] = get_trip_status(trip["start_date"], trip["end_date"])
     return trip
 

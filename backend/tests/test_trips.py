@@ -201,3 +201,83 @@ def test_unknown_route_returns_json(client):
     response = client.get("/api/nothing")
     assert response.status_code == 404
     assert response.get_json() == {"error": "Not Found"}
+
+
+def test_create_trip_defaults_timezone_to_utc(client):
+    response = client.post("/api/trips", json=trip_data())
+    assert response.status_code == 201
+    assert response.get_json()["timezone"] == "UTC"
+
+
+def test_create_and_update_trip_with_timezone(client):
+    response = client.post("/api/trips", json=trip_data(destination="New York", timezone="America/New_York"))
+    assert response.status_code == 201
+    created = response.get_json()
+    assert created["timezone"] == "America/New_York"
+
+    updated = client.put(
+        f"/api/trips/{created['id']}",
+        json=trip_data(destination="Tokyo", timezone="Asia/Tokyo"),
+    )
+    assert updated.status_code == 200
+    assert updated.get_json()["timezone"] == "Asia/Tokyo"
+
+    fetched = client.get(f"/api/trips/{created['id']}").get_json()
+    assert fetched["timezone"] == "Asia/Tokyo"
+
+
+@pytest.mark.parametrize("bad_timezone", ["Invalid/Zone", "PST", "america/new_york", 123, True])
+def test_create_trip_rejects_invalid_timezone(client, bad_timezone):
+    response = client.post("/api/trips", json=trip_data(timezone=bad_timezone))
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Timezone must be a valid IANA timezone"}
+
+
+def test_blank_timezone_defaults_to_utc(client):
+    for blank in ("", "   ", None):
+        response = client.post("/api/trips", json=trip_data(timezone=blank))
+        assert response.status_code == 201
+        assert response.get_json()["timezone"] == "UTC"
+
+
+def test_existing_database_without_timezone_column_migrates_to_default(tmp_path):
+    import sqlite3
+    from app import create_app
+
+    db_path = str(tmp_path / "legacy.db")
+    conn = sqlite3.connect(db_path)
+    conn.executescript("""
+        CREATE TABLE trips (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            destination TEXT NOT NULL,
+            start_date TEXT NOT NULL,
+            end_date TEXT NOT NULL,
+            budget NUMERIC NOT NULL DEFAULT 0,
+            description TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        INSERT INTO trips (name, destination, start_date, end_date)
+        VALUES ('Legacy Trip', 'Paris', '2026-11-10', '2026-11-12');
+    """)
+    conn.commit()
+    conn.close()
+
+    client = create_app(db_path).test_client()
+    trips = client.get("/api/trips").get_json()
+    assert len(trips) == 1
+    assert trips[0]["timezone"] == "UTC"
+
+
+def test_timezone_stored_separately_from_activity_time(client):
+    trip = client.post(
+        "/api/trips",
+        json=trip_data(destination="New York", timezone="America/New_York"),
+    ).get_json()
+    activity = client.post(
+        f"/api/trips/{trip['id']}/activities",
+        json={"title": "Broadway Show", "date": "2026-12-02", "time": "19:30"},
+    ).get_json()
+    assert trip["timezone"] == "America/New_York"
+    assert activity["time"] == "19:30"
+    assert "timezone" not in activity

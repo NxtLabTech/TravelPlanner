@@ -1,5 +1,8 @@
 import math
 from datetime import datetime
+from zoneinfo import available_timezones
+
+from models import DEFAULT_TIMEZONE
 
 # Each validate_* function returns (cleaned_values, error_message).
 # Exactly one of the two is None.
@@ -7,6 +10,7 @@ from datetime import datetime
 
 MAX_ID = 2**63 - 1  # largest integer SQLite can store
 MAX_BUDGET = 10**12
+VALID_TIMEZONES = available_timezones()
 
 
 def parse_id(value):
@@ -35,6 +39,20 @@ def read_date(data, key, label):
     if parsed is None:
         return None, f"{label} must be a valid date (YYYY-MM-DD)"
     return parsed, None
+
+
+def validate_timezone(data):
+    raw = data.get("timezone")
+    if raw is None:
+        return DEFAULT_TIMEZONE, None
+    if not isinstance(raw, str):
+        return None, "Timezone must be a valid IANA timezone"
+    timezone = raw.strip()
+    if not timezone:
+        return DEFAULT_TIMEZONE, None
+    if timezone not in VALID_TIMEZONES:
+        return None, "Timezone must be a valid IANA timezone"
+    return timezone, None
 
 
 def validate_trip(data):
@@ -67,6 +85,10 @@ def validate_trip(data):
     if budget > MAX_BUDGET:
         return None, "Budget is too large"
 
+    timezone, error = validate_timezone(data)
+    if error:
+        return None, error
+
     trip = {
         "name": name,
         "destination": destination,
@@ -74,6 +96,7 @@ def validate_trip(data):
         "end_date": end_date.isoformat(),
         "budget": budget,
         "description": clean_text(data, "description"),
+        "timezone": timezone,
     }
     return trip, None
 
