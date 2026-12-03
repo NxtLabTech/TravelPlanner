@@ -69,7 +69,7 @@ Font family: `Inter`, system-ui, `-apple-system`, sans-serif (`font-sans`).
 4. **Input / Select:** `w-full min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 focus:border-teal-700`
    - **Error State:** `border-red-500 focus:ring-red-600 focus:border-red-600` + `text-xs text-red-600 mt-1` helper message.
 5. **Status Badge:** `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border`
-6. **Skeleton Loader:** `animate-pulse bg-slate-200 rounded-md` matching card/list geometry.
+6. **Skeleton Loader** *(New Proposal — not yet in app)*: `animate-pulse bg-slate-200 rounded-md` matching card/list geometry.
 
 ---
 
@@ -77,7 +77,7 @@ Font family: `Inter`, system-ui, `-apple-system`, sans-serif (`font-sans`).
 
 | Target | Width | Layout Behavior |
 |---|---|---|
-| **Mobile** | `375px` | Single-column stack, full-width CTAs, horizontally scrollable filter pills, bottom-sheet drawer for Activity Form, `44×44px` touch targets. |
+| **Mobile** | `375px` | Single-column stack, full-width CTAs, horizontally scrollable filter pills *(New Proposal)*, bottom-sheet drawer for Activity Form *(New Proposal — not yet in app)*, `44×44px` touch targets. |
 | **Tablet** | `768px` | 2-column trip card grid (`sm:grid-cols-2`), inline search + filter bar, centered modal for Activity Form. |
 | **Desktop** | `1280px` | 3-column trip card grid (`lg:grid-cols-3`), max-width `1152px` (`max-w-6xl`), side-by-side trip metadata & actions. |
 
@@ -87,7 +87,7 @@ Font family: `Inter`, system-ui, `-apple-system`, sans-serif (`font-sans`).
 
 ### 3.1 Trips Dashboard (`/`)
 - **Header:** App identity (logo + "TravelPlanner") on left; primary **"+ New Trip"** button on right.
-- **Toolbar:** Search input (by destination or trip name) + Status filter pills (`All`, `Upcoming`, `Ongoing`, `Completed`).
+- **Toolbar** *(New Proposal — not yet in app)*: Search input (by destination or trip name) + Status filter pills (`All`, `Upcoming`, `Ongoing`, `Completed`).
 - **Trip Card:**
   - Top row: Trip Name + Status Badge.
   - Middle: Destination (with pin icon), formatted date range (calendar icon), budget (currency).
@@ -111,7 +111,7 @@ Font family: `Inter`, system-ui, `-apple-system`, sans-serif (`font-sans`).
 - **Validation:** Inline field errors (e.g., `"End date must be on or after start date"`, `"Destination is required"`) + top-level API error banner if submission fails.
 
 ### 3.4 Activity Creation & Editing Modal / Drawer
-- **Presentation:** Centered modal on Tablet/Desktop (`max-w-lg`); slide-up bottom drawer on Mobile (`375px`).
+- **Presentation:** Centered modal on Tablet/Desktop (`max-w-lg`); slide-up bottom drawer on Mobile (`375px`) *(New Proposal — not yet in app)*.
 - **Fields:** Title (required), Date (constrained between trip `startDate` and `endDate`), Time, Location, Notes.
 - **Validation:** Inline validation + 400 Bad Request API error alert banner inside the modal/drawer.
 
@@ -120,3 +120,5 @@ Font family: `Inter`, system-ui, `-apple-system`, sans-serif (`font-sans`).
 ## 4. Interactive Visual Mockup
 
 Open [`docs/design/mockups.html`](./mockups.html) in any browser to inspect the interactive high-fidelity prototype across **Desktop (1280px)**, **Tablet (768px)**, and **Mobile (375px)** viewports, including **Default**, **Loading**, **Empty**, and **Error** states.
+
+> **Note:** `docs/design/mockups.html` requires an active internet connection because it loads Tailwind CSS from the CDN (`https://cdn.tailwindcss.com`).
