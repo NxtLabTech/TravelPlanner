@@ -7,13 +7,34 @@ const emptyTrip = {
   start_date: "",
   end_date: "",
   budget: "",
+  timezone: "UTC",
   description: "",
 };
+
+const fallbackTimezones = [
+  "UTC",
+  "America/New_York",
+  "America/Los_Angeles",
+  "Europe/London",
+  "Europe/Paris",
+  "Asia/Kolkata",
+  "Asia/Tokyo",
+  "Australia/Sydney",
+];
+
+const timezoneOptions =
+  typeof Intl.supportedValuesOf === "function"
+    ? ["UTC", ...Intl.supportedValuesOf("timeZone").filter((tz) => tz !== "UTC")]
+    : fallbackTimezones;
 
 const inputClass = "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2";
 
 export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmit, cancelTo }) {
-  const [trip, setTrip] = useState(initialTrip);
+  const [trip, setTrip] = useState({
+    ...emptyTrip,
+    ...initialTrip,
+    timezone: initialTrip.timezone || "UTC",
+  });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -26,7 +47,11 @@ export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmi
     setError("");
     setSaving(true);
     try {
-      await onSubmit({ ...trip, budget: trip.budget === "" ? 0 : Number(trip.budget) });
+      await onSubmit({
+        ...trip,
+        budget: trip.budget === "" ? 0 : Number(trip.budget),
+        timezone: trip.timezone.trim() || "UTC",
+      });
     } catch (err) {
       setError(err.message);
       setSaving(false);
@@ -79,17 +104,36 @@ export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmi
         </label>
       </div>
 
-      <label className="block text-sm font-medium">
-        Budget (₹)
-        <input
-          type="number"
-          name="budget"
-          value={trip.budget}
-          onChange={handleChange}
-          min="0"
-          className={inputClass}
-        />
-      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">
+          Budget (₹)
+          <input
+            type="number"
+            name="budget"
+            value={trip.budget}
+            onChange={handleChange}
+            min="0"
+            className={inputClass}
+          />
+        </label>
+        <label className="block text-sm font-medium">
+          Timezone
+          <input
+            type="text"
+            name="timezone"
+            list="timezone-options"
+            value={trip.timezone}
+            onChange={handleChange}
+            placeholder="UTC"
+            className={inputClass}
+          />
+          <datalist id="timezone-options">
+            {timezoneOptions.map((tz) => (
+              <option key={tz} value={tz} />
+            ))}
+          </datalist>
+        </label>
+      </div>
 
       <label className="block text-sm font-medium">
         Description

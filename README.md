@@ -110,7 +110,7 @@ Activities
 
 Errors are returned as JSON, for example `{"error": "End date cannot be before start date"}`, with status 400 (invalid input), 404 (not found) or 500 (server error).
 
-Example trip:
+Example trip (`timezone` is optional, IANA format, defaults to `"UTC"`):
 
 ```json
 {
@@ -119,6 +119,7 @@ Example trip:
   "start_date": "2026-11-10",
   "end_date": "2026-11-14",
   "budget": 20000,
+  "timezone": "Asia/Kolkata",
   "description": "Weekend trip with friends"
 }
 ```
