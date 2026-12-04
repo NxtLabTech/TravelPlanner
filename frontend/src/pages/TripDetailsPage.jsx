@@ -53,6 +53,7 @@ export default function TripDetailsPage() {
       await reloadActivities();
     } catch (err) {
       setError(err.message);
+      throw err;
     }
   }
 
