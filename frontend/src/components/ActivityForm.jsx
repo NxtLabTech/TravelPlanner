@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const emptyActivity = { title: "", date: "", time: "", location: "", notes: "" };
 
@@ -9,6 +9,7 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
   const [activity, setActivity] = useState(initialActivity);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const submittingRef = useRef(false);
 
   function handleChange(event) {
     setActivity({ ...activity, [event.target.name]: event.target.value });
@@ -16,7 +17,8 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (saving) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setError("");
     setSaving(true);
     try {
@@ -24,6 +26,7 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
     } catch (err) {
       setError(err.message);
     } finally {
+      submittingRef.current = false;
       setSaving(false);
     }
   }

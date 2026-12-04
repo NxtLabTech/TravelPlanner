@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatDate } from "../format.js";
 
 // Activities arrive sorted by date and time, so grouping is a single pass.
@@ -17,12 +17,20 @@ function groupByDate(activities) {
 
 export default function Itinerary({ activities, onEdit, onDelete }) {
   const [deletingActivityIds, setDeletingActivityIds] = useState(() => new Set());
+  const [deleteError, setDeleteError] = useState("");
+  const deletingActivityIdsRef = useRef(new Set());
 
   async function handleDelete(activity) {
+    if (deletingActivityIdsRef.current.has(activity.id)) return;
+    deletingActivityIdsRef.current.add(activity.id);
+    setDeleteError("");
     setDeletingActivityIds((current) => new Set(current).add(activity.id));
     try {
       await onDelete(activity);
+    } catch (err) {
+      setDeleteError(err.message);
     } finally {
+      deletingActivityIdsRef.current.delete(activity.id);
       setDeletingActivityIds((current) => {
         const remaining = new Set(current);
         remaining.delete(activity.id);
@@ -37,6 +45,9 @@ export default function Itinerary({ activities, onEdit, onDelete }) {
 
   return (
     <div className="space-y-5">
+      {deleteError && (
+        <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{deleteError}</p>
+      )}
       {groupByDate(activities).map((group) => (
         <section key={group.date}>
           <h3 className="mb-2 text-sm font-semibold text-gray-600">{formatDate(group.date)}</h3>

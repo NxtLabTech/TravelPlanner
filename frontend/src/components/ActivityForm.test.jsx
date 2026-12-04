@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import ActivityForm from "./ActivityForm.jsx";
@@ -14,6 +14,27 @@ function renderForm(onSubmit, submitLabel = "Add activity") {
 }
 
 describe("ActivityForm", () => {
+  it("prevents duplicate submissions with a synchronous request guard", async () => {
+    let finishSubmit;
+    const onSubmit = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          finishSubmit = resolve;
+        })
+    );
+    renderForm(onSubmit);
+
+    await userEvent.type(screen.getByLabelText("Activity title"), "Beach");
+    await userEvent.type(screen.getByLabelText("Date"), "2026-11-10");
+
+    const form = screen.getByRole("button", { name: "Add activity" }).closest("form");
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+    await act(async () => finishSubmit());
+  });
+
   it("shows the appropriate loading state and disables submission while saving", async () => {
     let finishSubmit;
     const onSubmit = vi.fn(
