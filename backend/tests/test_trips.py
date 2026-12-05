@@ -145,6 +145,20 @@ def test_huge_numbers_are_rejected_not_server_errors(client):
     assert client.get("/api/trips/99999999999999999999").status_code == 400
 
 
+def test_budget_above_float_range_is_rejected_on_create_and_update(client, trip):
+    payload = trip_data(budget=10**309)
+    trip_url = f"/api/trips/{trip['id']}"
+
+    created = client.post("/api/trips", json=payload)
+    updated = client.put(trip_url, json=payload)
+
+    for response in (created, updated):
+        assert response.status_code == 400
+        assert response.get_json() == {"error": "Budget is too large"}
+    assert client.get(trip_url).get_json()["budget"] == trip["budget"]
+    assert len(client.get("/api/trips").get_json()) == 1
+
+
 def test_id_must_be_plain_digits(client):
     assert client.get("/api/trips/1_0").status_code == 400
     assert client.get("/api/trips/+1").status_code == 400

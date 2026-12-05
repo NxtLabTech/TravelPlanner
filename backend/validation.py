@@ -60,7 +60,9 @@ def validate_trip(data):
     budget = data.get("budget")
     if budget in (None, ""):
         budget = 0
-    if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not math.isfinite(budget):
+    if isinstance(budget, bool) or not isinstance(budget, (int, float)):
+        return None, "Budget must be a number"
+    if isinstance(budget, float) and not math.isfinite(budget):
         return None, "Budget must be a number"
     if budget < 0:
         return None, "Budget cannot be negative"
