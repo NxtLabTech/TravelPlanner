@@ -6,14 +6,18 @@ from datetime import datetime
 
 
 MAX_ID = 2**63 - 1  # largest integer SQLite can store
+MAX_ID_DIGITS = len(str(MAX_ID))
 MAX_BUDGET = 10**12
 
 
 def parse_id(value):
     if not (value.isascii() and value.isdigit()):
         return None
-    number = int(value)
-    return number if 0 < number <= MAX_ID else None
+    digits = value.lstrip("0")
+    if not digits or len(digits) > MAX_ID_DIGITS:
+        return None
+    number = int(digits)
+    return number if number <= MAX_ID else None
 
 
 def parse_date(value):
