@@ -26,22 +26,24 @@ def create_activity(trip_id):
     trip_id = parse_id(trip_id)
     if trip_id is None:
         return jsonify(error="Invalid trip id"), 400
-    trip = find_trip(trip_id)
-    if trip is None:
-        return jsonify(error="Trip not found"), 404
-
-    activity, error = validate_activity(request.get_json(silent=True), trip)
-    if error:
-        return jsonify(error=error), 400
-
     db = get_db()
-    cursor = db.execute(
-        """INSERT INTO activities (trip_id, title, date, time, location, notes)
-           VALUES (:trip_id, :title, :date, :time, :location, :notes)""",
-        {**activity, "trip_id": trip_id},
-    )
-    db.commit()
-    return jsonify(dict(find_activity(cursor.lastrowid))), 201
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        trip = find_trip(trip_id)
+        if trip is None:
+            return jsonify(error="Trip not found"), 404
+
+        activity, error = validate_activity(request.get_json(silent=True), trip)
+        if error:
+            return jsonify(error=error), 400
+
+        cursor = db.execute(
+            """INSERT INTO activities (trip_id, title, date, time, location, notes)
+               VALUES (:trip_id, :title, :date, :time, :location, :notes)""",
+            {**activity, "trip_id": trip_id},
+        )
+        saved_activity = dict(find_activity(cursor.lastrowid))
+    return jsonify(saved_activity), 201
 
 
 @bp.put("/activities/<activity_id>")
@@ -49,23 +51,25 @@ def update_activity(activity_id):
     activity_id = parse_id(activity_id)
     if activity_id is None:
         return jsonify(error="Invalid activity id"), 400
-    existing = find_activity(activity_id)
-    if existing is None:
-        return jsonify(error="Activity not found"), 404
-
-    trip = find_trip(existing["trip_id"])
-    activity, error = validate_activity(request.get_json(silent=True), trip)
-    if error:
-        return jsonify(error=error), 400
-
     db = get_db()
-    db.execute(
-        """UPDATE activities SET title = :title, date = :date, time = :time,
-           location = :location, notes = :notes WHERE id = :id""",
-        {**activity, "id": activity_id},
-    )
-    db.commit()
-    return jsonify(dict(find_activity(activity_id)))
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        existing = find_activity(activity_id)
+        if existing is None:
+            return jsonify(error="Activity not found"), 404
+
+        trip = find_trip(existing["trip_id"])
+        activity, error = validate_activity(request.get_json(silent=True), trip)
+        if error:
+            return jsonify(error=error), 400
+
+        db.execute(
+            """UPDATE activities SET title = :title, date = :date, time = :time,
+               location = :location, notes = :notes WHERE id = :id""",
+            {**activity, "id": activity_id},
+        )
+        saved_activity = dict(find_activity(activity_id))
+    return jsonify(saved_activity)
 
 
 @bp.delete("/activities/<activity_id>")
