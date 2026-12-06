@@ -61,29 +61,32 @@ def update_trip(trip_id):
     trip_id = parse_id(trip_id)
     if trip_id is None:
         return jsonify(error="Invalid trip id"), 400
-    if find_trip(trip_id) is None:
-        return jsonify(error="Trip not found"), 404
-
-    trip, error = validate_trip(request.get_json(silent=True))
-    if error:
-        return jsonify(error=error), 400
-
     db = get_db()
-    outside_dates = db.execute(
-        "SELECT COUNT(*) FROM activities WHERE trip_id = ? AND (date < ? OR date > ?)",
-        (trip_id, trip["start_date"], trip["end_date"]),
-    ).fetchone()[0]
-    if outside_dates:
-        return jsonify(error="Some activities fall outside the new trip dates. Edit or delete them first"), 400
+    with db:
+        # Keep the itinerary check and date update atomic with activity writes.
+        db.execute("BEGIN IMMEDIATE")
+        if find_trip(trip_id) is None:
+            return jsonify(error="Trip not found"), 404
 
-    db.execute(
-        """UPDATE trips SET name = :name, destination = :destination, start_date = :start_date,
-           end_date = :end_date, budget = :budget, description = :description
-           WHERE id = :id""",
-        {**trip, "id": trip_id},
-    )
-    db.commit()
-    return jsonify(trip_to_dict(find_trip(trip_id)))
+        trip, error = validate_trip(request.get_json(silent=True))
+        if error:
+            return jsonify(error=error), 400
+
+        outside_dates = db.execute(
+            "SELECT COUNT(*) FROM activities WHERE trip_id = ? AND (date < ? OR date > ?)",
+            (trip_id, trip["start_date"], trip["end_date"]),
+        ).fetchone()[0]
+        if outside_dates:
+            return jsonify(error="Some activities fall outside the new trip dates. Edit or delete them first"), 400
+
+        db.execute(
+            """UPDATE trips SET name = :name, destination = :destination, start_date = :start_date,
+               end_date = :end_date, budget = :budget, description = :description
+               WHERE id = :id""",
+            {**trip, "id": trip_id},
+        )
+        updated_trip = trip_to_dict(find_trip(trip_id))
+    return jsonify(updated_trip)
 
 
 @bp.delete("/<trip_id>")
