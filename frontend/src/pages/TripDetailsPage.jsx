@@ -36,12 +36,17 @@ export default function TripDetailsPage() {
   }
 
   async function handleSaveActivity(activity) {
+    setError("");
     if (formActivity.id) {
       await updateActivity(formActivity.id, activity);
     } else {
       await createActivity(id, activity);
     }
-    await reloadActivities();
+    try {
+      await reloadActivities();
+    } catch {
+      setError("Activity saved, but the itinerary could not be refreshed. Reload the page to see the latest activities.");
+    }
     setFormActivity(null);
   }
 
@@ -85,7 +90,9 @@ export default function TripDetailsPage() {
         ← All trips
       </Link>
 
-      {error && <p className="mt-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+      )}
 
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
