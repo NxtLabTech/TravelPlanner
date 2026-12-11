@@ -1,3 +1,4 @@
+
 import pytest
 
 
@@ -19,7 +20,10 @@ def test_get_activities_empty(client, trip):
 
 
 def test_create_activity(client, trip):
-    response = client.post(f"/api/trips/{trip['id']}/activities", json=activity_data())
+    response = client.post(
+        f"/api/trips/{trip['id']}/activities",
+        json=activity_data()
+    )
     assert response.status_code == 201
     activity = response.get_json()
     assert activity["trip_id"] == trip["id"]
@@ -97,7 +101,10 @@ def test_invalid_activity_id(client):
     ({"time": "25:00"}, "Time must be in HH:MM format"),
 ])
 def test_create_activity_invalid_data(client, trip, changes, message):
-    response = client.post(f"/api/trips/{trip['id']}/activities", json=activity_data(**changes))
+    response = client.post(
+        f"/api/trips/{trip['id']}/activities",
+        json=activity_data(**changes)
+    )
     assert response.status_code == 400
     assert response.get_json() == {"error": message}
 
@@ -109,7 +116,10 @@ def test_activity_allowed_on_first_and_last_trip_day(client, trip):
 
 
 def test_update_activity_invalid_date(client, activity):
-    response = client.put(f"/api/activities/{activity['id']}", json=activity_data(date="2027-01-01"))
+    response = client.put(
+        f"/api/activities/{activity['id']}",
+        json=activity_data(date="2027-01-01")
+    )
     assert response.status_code == 400
 
 
@@ -123,3 +133,16 @@ def test_create_duplicate_activity(client, trip):
 
     assert second.status_code == 409
     assert second.get_json() == {"error": "Activity already exists"}
+
+
+def test_create_different_activities(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+
+    first = client.post(url, json=activity_data())
+    second = client.post(
+        url,
+        json=activity_data(title="Lunch", time="13:00")
+    )
+
+    assert first.status_code == 201
+    assert second.status_code == 201
