@@ -8,7 +8,11 @@ import {
   getTrip,
   updateActivity,
 } from "../services/api.js";
-import { formatBudget, formatDate } from "../format.js";
+import {
+  exportTripActivitiesAsCsv,
+  formatBudget,
+  formatDate,
+} from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 import ActivityForm from "../components/ActivityForm.jsx";
 import Itinerary from "../components/Itinerary.jsx";
@@ -132,14 +136,22 @@ export default function TripDetailsPage() {
 
       <div className="mt-8 mb-3 flex items-center justify-between">
         <h2 className="text-xl font-semibold">Itinerary</h2>
-        {!formActivity && (
+        <div className="flex gap-2">
           <button
-            onClick={() => setFormActivity({})}
-            className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
+            onClick={() => exportTripActivitiesAsCsv({ ...trip, activities })}
+            className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-50"
           >
-            Add activity
+            Export CSV
           </button>
-        )}
+          {!formActivity && (
+            <button
+              onClick={() => setFormActivity({})}
+              className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
+            >
+              Add activity
+            </button>
+          )}
+        </div>
       </div>
 
       {formActivity && (
