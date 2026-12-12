@@ -57,19 +57,25 @@ export default function TripDetailsPage() {
   }
 
   async function handleDeleteTrip() {
-    if (!window.confirm(`Delete "${trip.name}" and all its activities?`)) return;
+    if (!window.confirm(`Delete "${trip.name}" and all its activities?`))
+      return;
+
+    setError("");
+
     try {
       await deleteTrip(id);
       navigate("/");
     } catch (err) {
-      setError(err.message);
+      setError("Unable to delete the trip. Please try again.");
     }
   }
 
   if (!trip) {
     return error ? (
       <div>
-        <p className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        <p className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
         <Link to="/" className="text-sm text-blue-600 hover:underline">
           Back to trips
         </Link>
@@ -85,7 +91,11 @@ export default function TripDetailsPage() {
         ← All trips
       </Link>
 
-      {error && <p className="mt-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && (
+        <p className="mt-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
 
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -93,7 +103,10 @@ export default function TripDetailsPage() {
           <p className="text-gray-600">{trip.destination}</p>
         </div>
         <div className="flex gap-3">
-          <Link to={`/trips/${id}/edit`} className="rounded border border-gray-300 px-4 py-2 text-sm">
+          <Link
+            to={`/trips/${id}/edit`}
+            className="rounded border border-gray-300 px-4 py-2 text-sm"
+          >
             Edit trip
           </Link>
           <button
@@ -156,7 +169,11 @@ export default function TripDetailsPage() {
         </div>
       )}
 
-      <Itinerary activities={activities} onEdit={setFormActivity} onDelete={handleDeleteActivity} />
+      <Itinerary
+        activities={activities}
+        onEdit={setFormActivity}
+        onDelete={handleDeleteActivity}
+      />
     </div>
   );
 }
