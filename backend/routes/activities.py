@@ -5,6 +5,21 @@ from models import find_activity, find_trip
 from validation import parse_id, validate_activity
 
 bp = Blueprint("activities", __name__, url_prefix="/api")
+def find_conflicting_activity(trip_id, date, time, exclude_id=None):
+    if not time:
+        return None
+    query = """
+        SELECT id FROM activities
+        WHERE trip_id = ? AND date = ? AND time = ?
+    """
+    params = [trip_id, date, time]
+
+    if exclude_id is not None:
+        query += " AND id != ?"
+        params.append(exclude_id)
+
+    return get_db().execute(query, params).fetchone()
+
 
 
 @bp.get("/trips/<trip_id>/activities")
@@ -33,6 +48,12 @@ def create_activity(trip_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
+    if find_conflicting_activity(
+        trip_id, activity["date"], activity["time"]
+    ) is not None:
+        return jsonify(
+            error="Another activity is already scheduled at this date and time"
+        ), 409
 
     db = get_db()
     cursor = db.execute(
@@ -57,6 +78,16 @@ def update_activity(activity_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
+
+    if find_conflicting_activity(
+        existing["trip_id"],
+        activity["date"],
+        activity["time"],
+        exclude_id=activity_id,
+    ) is not None:
+        return jsonify(
+            error="Another activity is already scheduled at this date and time"
+        ), 409
 
     db = get_db()
     db.execute(

@@ -111,3 +111,103 @@ def test_activity_allowed_on_first_and_last_trip_day(client, trip):
 def test_update_activity_invalid_date(client, activity):
     response = client.put(f"/api/activities/{activity['id']}", json=activity_data(date="2027-01-01"))
     assert response.status_code == 400
+
+
+def test_create_activity_conflict(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+
+    assert client.post(url, json=activity_data()).status_code == 201
+
+    response = client.post(url, json=activity_data(title="Shopping"))
+
+    assert response.status_code == 409
+    assert response.get_json() == {
+        "error": "Another activity is already scheduled at this date and time"
+    }
+    assert len(client.get(url).get_json()) == 1
+
+
+def test_activity_allowed_at_different_time(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+
+    assert client.post(url, json=activity_data()).status_code == 201
+    assert client.post(
+        url, json=activity_data(time="21:00")
+    ).status_code == 201
+
+
+def test_activity_allowed_on_different_date(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+
+    assert client.post(url, json=activity_data()).status_code == 201
+    assert client.post(
+        url, json=activity_data(date="2026-11-12")
+    ).status_code == 201
+
+
+def test_activity_allowed_in_different_trip(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+    assert client.post(url, json=activity_data()).status_code == 201
+
+    response = client.post("/api/trips", json={
+        "name": "Other Trip",
+        "destination": "Mumbai",
+        "start_date": "2026-11-10",
+        "end_date": "2026-11-14",
+    })
+    assert response.status_code == 201
+    other = response.get_json()
+
+    assert client.post(
+        f"/api/trips/{other['id']}/activities",
+        json=activity_data()
+    ).status_code == 201
+
+
+def test_update_activity_conflict(client, trip, activity):
+    url = f"/api/trips/{trip['id']}/activities"
+
+    response = client.post(url, json=activity_data())
+    assert response.status_code == 201
+    second = response.get_json()
+
+    response = client.put(
+        f"/api/activities/{second['id']}",
+        json=activity_data(
+            date=activity["date"],
+            time=activity["time"]
+        )
+    )
+
+    assert response.status_code == 409
+
+    activities = client.get(url).get_json()
+    saved = next(a for a in activities if a["id"] == second["id"])
+
+    assert saved == second
+
+
+def test_update_activity_without_time_change(client, activity):
+    response = client.put(
+        f"/api/activities/{activity['id']}",
+        json=activity_data(
+            title="Updated activity",
+            date=activity["date"],
+            time=activity["time"]
+        )
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["title"] == "Updated activity"
+def test_activities_without_time_do_not_conflict(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+
+    first = client.post(
+        url, json=activity_data(title="Shopping", time="")
+    )
+    assert first.status_code == 201
+
+    second = client.post(
+        url, json=activity_data(title="Sightseeing", time="")
+    )
+    assert second.status_code == 201
