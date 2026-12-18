@@ -79,6 +79,12 @@ export default function TripDetailsPage() {
     );
   }
 
+  const totalExpenses = Object.values(
+    trip.budget_allocations || {}
+    ).reduce((sum, value) => sum + Number(value), 0);
+    const totalSavings = Number(trip.budget) - totalExpenses;
+
+
   return (
     <div>
       <Link to="/" className="text-sm text-blue-600 hover:underline">
@@ -121,6 +127,25 @@ export default function TripDetailsPage() {
         <div>
           <dt className="text-gray-500">Budget</dt>
           <dd className="mt-1">{formatBudget(trip.budget)}</dd>
+        </div>
+        <div>
+          <dt className="text-gray-500">
+            {totalSavings < 0 ? "Budget Exceeded" : "Total Savings"}
+          </dt>
+
+          <dd
+            className={`mt-1 font-bold ${
+              totalSavings < 0 ? "text-red-600" : "text-green-600"
+            }`}
+          >
+            {formatBudget(totalSavings)}
+          </dd>
+
+          {totalSavings < 0 && (
+            <p className="text-sm text-red-600">
+              Your expenses exceed the planned budget.
+            </p>
+          )}
         </div>
         {trip.description && (
           <div className="sm:col-span-4">

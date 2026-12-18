@@ -8,12 +8,23 @@ const emptyTrip = {
   end_date: "",
   budget: "",
   description: "",
+  hotel:"",
+  HotelBudget:"",
+  ShoppingBudget:" ",
+  FoodExpenses:" ",
+  TotalSaving:"",
 };
 
 const inputClass = "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2";
 
 export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmit, cancelTo }) {
-  const [trip, setTrip] = useState(initialTrip);
+  const [trip, setTrip] = useState({
+    ...emptyTrip,
+    ...initialTrip,
+    HotelBudget: initialTrip.budget_allocations?.accommodation ?? "",
+    ShoppingBudget: initialTrip.budget_allocations?.shopping ?? "",
+    FoodExpenses: initialTrip.budget_allocations?.food ?? "",
+  });
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -26,13 +37,33 @@ export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmi
     setError("");
     setSaving(true);
     try {
-      await onSubmit({ ...trip, budget: trip.budget === "" ? 0 : Number(trip.budget) });
-    } catch (err) {
-      setError(err.message);
-      setSaving(false);
-    }
-  }
-
+      await await onSubmit({
+      ...trip,
+      budget: Number(trip.budget || 0),
+      budget_allocations: {
+        ...trip.budget_allocations,
+        accommodation: Number(trip.HotelBudget || 0),
+        shopping: Number(trip.ShoppingBudget || 0),
+        food: Number(trip.FoodExpenses || 0),
+      },
+    })
+      }
+      catch (error){
+        setError(error.message);
+        setSaving(false);
+      }
+};
+  
+      
+function calculateSavings() {
+  return Number(trip.budget || 0) - (
+    Number(trip.hotel_budget || 0) +
+    Number(trip.shopping_budget || 0) +
+    Number(trip.food_budget || 0)
+  );
+}
+const totalSavings = calculateSavings();
+const isOverBudget = totalSavings < 0;
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -101,12 +132,78 @@ export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmi
           className={inputClass}
         />
       </label>
+      <label className="text-sm font-medium">
+        Hotel
+        <input
+          name="hotel"
+          value={trip.hotel}
+          onChange={handleChange}
+          className={inputClass}
+          placeholder="Your Hotel Name"
+        />
+        <input
+          name="HotelBudget"
+          type="number"
+          value={trip.HotelBudget}
+          onChange={handleChange}
+          min="0"
+          className={inputClass}
+          placeholder="Your Hotel Budget"
+        />
+      </label>
+      <label className="text-sm font-medium">
+        Shopping
+        <input
+          name="ShoppingBudget"
+          type="number"
+          value={trip.ShoppingBudget}
+          onChange={handleChange}
+          min="0"
+          className={inputClass}
+          placeholder="Your Shopping Budget"
+          />        
+        </label>
+      <label className="text-sm font-medium">
+        Food
+        <input 
+          name="FoodExpenses"
+          type="number"
+          value={trip.FoodExpenses}
+          onChange={handleChange}
+          min="0"
+          className={inputClass}
+          placeholder="Your Food Expenses" 
+        />
+      </label>
+      
+      <div
+        className={`rounded-lg border p-4 ${
+          isOverBudget
+            ? "bg-red-50 border-red-200 text-red-700"
+            : "bg-green-50 border-green-300 text-green-700"
+        }`}
+      >
+        <h2 className="text-md font-medium">
+          {isOverBudget ? "Budget Exceeded" : "Total Savings"}
+        </h2>
 
-      <div className="flex gap-3">
+        <p className="text-2xl font-bold">
+          ₹{totalSavings}
+        </p>
+
+        {isOverBudget && (
+          <p className="mt-1 text-sm">
+            Your expenses exceed your budget by ₹{Math.abs(totalSavings)}.
+          </p>
+        )}
+      </div>
+
+
+      <div className="flex margin-top-10 align-items-space-between gap-3">
         <button
           type="submit"
           disabled={saving}
-          className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
+          className="rounded bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-10"
         >
           {submitLabel}
         </button>

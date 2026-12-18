@@ -1,3 +1,4 @@
+
 import sqlite3
 
 from flask import current_app, g
@@ -11,7 +12,9 @@ CREATE TABLE IF NOT EXISTS trips (
     end_date TEXT NOT NULL,
     budget NUMERIC NOT NULL DEFAULT 0,
     description TEXT NOT NULL DEFAULT '',
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    budget_allocations TEXT NOT NULL DEFAULT '{}',
+    image_filename TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS activities (
@@ -44,5 +47,24 @@ def close_db(error=None):
 
 def init_db(path):
     db = sqlite3.connect(path)
+    db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+
+    # Migrate databases created before budget allocations and images existed.
+    columns = {
+        row["name"]
+        for row in db.execute("PRAGMA table_info(trips)").fetchall()
+    }
+
+    if "budget_allocations" not in columns:
+        db.execute(
+            "ALTER TABLE trips ADD COLUMN budget_allocations TEXT NOT NULL DEFAULT '{}'"
+        )
+
+    if "image_filename" not in columns:
+        db.execute(
+            "ALTER TABLE trips ADD COLUMN image_filename TEXT NOT NULL DEFAULT ''"
+        )
+
+    db.commit()
     db.close()

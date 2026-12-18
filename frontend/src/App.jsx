@@ -12,9 +12,11 @@ export default function App() {
           <Link to="/" className="text-lg font-semibold">
             TravelPlanner
           </Link>
-          <Link to="/trips/new" className="text-sm text-blue-600 hover:underline">
+          <button className="rounded bg-blue-150 px-3 py-1 text-sm text-yellow-100 hover:bg-blue-300 hover:text-blue-100">
+          <Link to="/trips/new" className="text-sm text-blue-700 hover:underline">
             New trip
           </Link>
+          </button>
         </nav>
       </header>
 
