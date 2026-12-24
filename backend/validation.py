@@ -1,3 +1,4 @@
+
 import math
 from datetime import datetime
 
@@ -7,6 +8,14 @@ from datetime import datetime
 
 MAX_ID = 2**63 - 1  # largest integer SQLite can store
 MAX_BUDGET = 10**12
+
+BUDGET_CATEGORIES = (
+    "transport",
+    "accommodation",
+    "food",
+    "shopping",
+    "emergency",
+)
 
 
 def parse_id(value):
@@ -35,6 +44,29 @@ def read_date(data, key, label):
     if parsed is None:
         return None, f"{label} must be a valid date (YYYY-MM-DD)"
     return parsed, None
+
+
+def validate_budget_allocations(data):
+    if data is None:
+        data = {}
+
+    if not isinstance(data, dict):
+        return None, "Budget allocations must be an object"
+
+    allocations = {}
+
+    for category in BUDGET_CATEGORIES:
+        amount = data.get(category, 0)
+
+        if isinstance(amount, bool) or not isinstance(amount, int):
+            return None, f"{category.capitalize()} allocation must be a whole number"
+
+        if amount < 0:
+            return None, f"{category.capitalize()} expenses cannot be negative"
+
+        allocations[category] = amount
+
+    return allocations, None
 
 
 def validate_trip(data):
@@ -67,6 +99,12 @@ def validate_trip(data):
     if budget > MAX_BUDGET:
         return None, "Budget is too large"
 
+    allocations, error = validate_budget_allocations(
+        data.get("budget_allocations", {})
+    )
+    if error:
+        return None, error
+
     trip = {
         "name": name,
         "destination": destination,
@@ -74,6 +112,7 @@ def validate_trip(data):
         "end_date": end_date.isoformat(),
         "budget": budget,
         "description": clean_text(data, "description"),
+        "budget_allocations": allocations,
     }
     return trip, None
 

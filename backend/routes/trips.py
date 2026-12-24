@@ -1,3 +1,5 @@
+import json
+
 from flask import Blueprint, jsonify, request
 
 from database import get_db
@@ -37,9 +39,12 @@ def create_trip():
 
     db = get_db()
     cursor = db.execute(
-        """INSERT INTO trips (name, destination, start_date, end_date, budget, description)
-           VALUES (:name, :destination, :start_date, :end_date, :budget, :description)""",
-        trip,
+        """INSERT INTO trips (name, destination, start_date, end_date, budget, description,budget_allocations)
+           VALUES (:name, :destination, :start_date, :end_date, :budget, :description, :budget_allocations)""",
+        {
+            **trip,
+            "budget_allocations": json.dumps(trip.get("budget_allocations", {}))
+        }
     )
     db.commit()
     return jsonify(trip_to_dict(find_trip(cursor.lastrowid))), 201
@@ -78,9 +83,10 @@ def update_trip(trip_id):
 
     db.execute(
         """UPDATE trips SET name = :name, destination = :destination, start_date = :start_date,
-           end_date = :end_date, budget = :budget, description = :description
-           WHERE id = :id""",
-        {**trip, "id": trip_id},
+           end_date = :end_date, budget = :budget, description = :description, budget_allocations = :budget_allocations
+           WHERE id = :id """,
+        {**trip, "id": trip_id,
+        "budget_allocations": json.dumps(trip.get("budget_allocations", {}))},
     )
     db.commit()
     return jsonify(trip_to_dict(find_trip(trip_id)))

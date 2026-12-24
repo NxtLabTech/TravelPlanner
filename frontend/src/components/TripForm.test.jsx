@@ -26,7 +26,10 @@ describe("TripForm", () => {
     renderForm(onSubmit);
 
     await fillForm();
-    await userEvent.click(screen.getByRole("button", { name: "Create trip" }));
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create trip" })
+    );
 
     expect(onSubmit).toHaveBeenCalledWith({
       name: "Goa Trip",
@@ -35,7 +38,17 @@ describe("TripForm", () => {
       end_date: "2026-11-14",
       budget: 20000,
       description: "",
-    });
+      hotel: "",
+      HotelBudget: "",
+      ShoppingBudget: "",
+      FoodExpenses: "",
+      TotalSaving: "",
+      budget_allocations: {
+        accommodation: 0,
+        shopping: 0,
+        food: 0,
+      },
+     });
   });
 
   it("shows the error returned by the server", async () => {

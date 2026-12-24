@@ -201,3 +201,69 @@ def test_unknown_route_returns_json(client):
     response = client.get("/api/nothing")
     assert response.status_code == 404
     assert response.get_json() == {"error": "Not Found"}
+
+def test_create_trip_with_budget_allocations(client):
+    allocations = {
+        "transport": 2000,
+        "accommodation": 3000,
+        "food": 1000,
+        "shopping": 500,
+        "emergency": 500,
+    }
+
+    response = client.post(
+        "/api/trips",
+        json=trip_data(budget_allocations=allocations)
+    )
+
+    assert response.status_code == 201
+    assert response.get_json()["budget_allocations"] == allocations
+
+
+@pytest.mark.parametrize("amount", [
+    -500,
+    "abc",
+    "500",
+    True,
+    None,
+    12.5,
+])
+def test_invalid_budget_allocations(client, amount):
+    response = client.post(
+        "/api/trips",
+        json=trip_data(
+            budget_allocations={"food": amount}
+        )
+    )
+
+    assert response.status_code == 400
+
+
+def test_update_budget_allocations(client, trip):
+    response = client.put(
+        f"/api/trips/{trip['id']}",
+        json=trip_data(
+            budget_allocations={"food": 2000}
+        )
+    )
+
+    assert response.status_code == 200
+
+    saved = client.get(
+        f"/api/trips/{trip['id']}"
+    ).get_json()
+
+    assert saved["budget_allocations"]["food"] == 2000
+
+
+def test_empty_budget_allocations(client):
+    response = client.post(
+        "/api/trips",
+        json=trip_data(budget_allocations={})
+    )
+
+    assert response.status_code == 201
+    assert all(
+        value == 0
+        for value in response.get_json()["budget_allocations"].values()
+    )
