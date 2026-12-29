@@ -1,4 +1,5 @@
 import math
+import re
 from datetime import datetime
 
 # Each validate_* function returns (cleaned_values, error_message).
@@ -7,6 +8,8 @@ from datetime import datetime
 
 MAX_ID = 2**63 - 1  # largest integer SQLite can store
 MAX_BUDGET = 10**12
+# Strict 24-hour HH:MM pattern using ASCII digits (00:00 through 23:59).
+TIME_PATTERN = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")
 
 
 def parse_id(value):
@@ -94,9 +97,8 @@ def validate_activity(data, trip):
 
     time = clean_text(data, "time")
     if time:
-        try:
-            time = datetime.strptime(time, "%H:%M").strftime("%H:%M")
-        except ValueError:
+        # Use fullmatch instead of strptime, which accepts single digits like "9:00" or "10:2".
+        if not TIME_PATTERN.fullmatch(time):
             return None, "Time must be in HH:MM format"
 
     activity = {
