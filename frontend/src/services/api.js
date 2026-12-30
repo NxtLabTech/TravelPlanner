@@ -1,4 +1,4 @@
-async function request(method, url, body) {
+async function request(method, url, body, fallbackError = "Something went wrong") {
   const response = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -6,7 +6,7 @@ async function request(method, url, body) {
   });
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error(data?.error || "Something went wrong");
+    throw new Error(data?.error || fallbackError);
   }
   return data;
 }
@@ -31,7 +31,7 @@ export function updateTrip(id, trip) {
 }
 
 export function deleteTrip(id) {
-  return request("DELETE", `/api/trips/${id}`);
+  return request("DELETE", `/api/trips/${id}`, undefined, "Could not delete the trip. Please try again.");
 }
 
 export function getActivities(tripId) {
