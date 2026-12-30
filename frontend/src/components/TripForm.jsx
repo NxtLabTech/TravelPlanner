@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 const emptyTrip = {
@@ -12,13 +12,56 @@ const emptyTrip = {
 
 const inputClass = "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2";
 
-export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmit, cancelTo }) {
-  const [trip, setTrip] = useState(initialTrip);
+function getInitialFormState(initialTrip, draftKey) {
+  if (!draftKey) return { trip: initialTrip, draftError: "" };
+
+  try {
+    const savedDraft = window.localStorage.getItem(draftKey);
+    if (!savedDraft) return { trip: initialTrip, draftError: "" };
+
+    const draft = JSON.parse(savedDraft);
+    if (
+      !draft ||
+      typeof draft !== "object" ||
+      Array.isArray(draft) ||
+      !Object.keys(emptyTrip).every((key) => typeof draft[key] === "string")
+    ) {
+      throw new Error("Saved trip draft has an invalid format.");
+    }
+
+    return { trip: { ...initialTrip, ...draft }, draftError: "" };
+  } catch (err) {
+    return {
+      trip: initialTrip,
+      draftError: `Could not restore saved trip draft: ${err.message}`,
+    };
+  }
+}
+
+export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmit, cancelTo, draftKey }) {
+  const [formState, setFormState] = useState(() => getInitialFormState(initialTrip, draftKey));
+  const { trip, draftError } = formState;
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  useEffect(() => {
+    if (!draftKey || draftError) return;
+
+    try {
+      window.localStorage.setItem(draftKey, JSON.stringify(trip));
+    } catch (err) {
+      setFormState((current) => ({
+        ...current,
+        draftError: `Could not save trip draft: ${err.message}`,
+      }));
+    }
+  }, [trip, draftKey, draftError]);
+
   function handleChange(event) {
-    setTrip({ ...trip, [event.target.name]: event.target.value });
+    setFormState({
+      trip: { ...trip, [event.target.name]: event.target.value },
+      draftError: "",
+    });
   }
 
   async function handleSubmit(event) {
@@ -27,6 +70,16 @@ export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmi
     setSaving(true);
     try {
       await onSubmit({ ...trip, budget: trip.budget === "" ? 0 : Number(trip.budget) });
+      if (draftKey) {
+        try {
+          window.localStorage.removeItem(draftKey);
+        } catch (err) {
+          setFormState((current) => ({
+            ...current,
+            draftError: `Trip was saved, but its draft could not be cleared: ${err.message}`,
+          }));
+        }
+      }
     } catch (err) {
       setError(err.message);
       setSaving(false);
@@ -36,6 +89,7 @@ export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmi
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {draftError && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{draftError}</p>}
 
       <label className="block text-sm font-medium">
         Trip name
