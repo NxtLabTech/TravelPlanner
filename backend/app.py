@@ -24,7 +24,12 @@ def create_app(database_path=None):
 
     @app.errorhandler(HTTPException)
     def handle_http_error(error):
-        return jsonify(error=error.name), error.code
+        # Keep the exception's status and headers, including Allow on 405.
+        response = error.get_response()
+        payload = jsonify(error=error.name)
+        response.set_data(payload.get_data())
+        response.content_type = payload.content_type
+        return response
 
     @app.errorhandler(sqlite3.Error)
     def handle_database_error(error):
