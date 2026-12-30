@@ -13,7 +13,12 @@ export default function NewTripPage() {
   return (
     <div>
       <h1 className="mb-4 text-2xl font-semibold">New trip</h1>
-      <TripForm submitLabel="Create trip" onSubmit={handleSubmit} cancelTo="/" />
+      <TripForm
+        submitLabel="Create trip"
+        onSubmit={handleSubmit}
+        cancelTo="/"
+        draftKey="new-trip-draft"
+      />
     </div>
   );
 }
