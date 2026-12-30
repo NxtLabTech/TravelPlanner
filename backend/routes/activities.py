@@ -41,7 +41,7 @@ def create_activity(trip_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
-            if is_duplicate(trip_id, activity):
+    if is_duplicate(trip_id, activity):
         return jsonify(error="This activity already exists"), 409
 
     db = get_db()
@@ -67,7 +67,7 @@ def update_activity(activity_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
-            if is_duplicate(existing["trip_id"], activity, activity_id):
+    if is_duplicate(existing["trip_id"], activity, activity_id):
         return jsonify(error="This activity already exists"), 409
 
     db = get_db()
