@@ -111,3 +111,26 @@ def test_activity_allowed_on_first_and_last_trip_day(client, trip):
 def test_update_activity_invalid_date(client, activity):
     response = client.put(f"/api/activities/{activity['id']}", json=activity_data(date="2027-01-01"))
     assert response.status_code == 400
+
+
+def test_create_duplicate_activity_is_rejected(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+    client.post(url, json=activity_data())
+    response = client.post(url, json=activity_data())
+    assert response.status_code == 409
+    assert response.get_json()["error"] == "This activity already exists"
+    assert len(client.get(url).get_json()) == 1
+
+
+def test_create_activity_with_different_time_is_allowed(client, trip):
+    url = f"/api/trips/{trip['id']}/activities"
+    client.post(url, json=activity_data())
+    response = client.post(url, json=activity_data(time="21:00"))
+    assert response.status_code == 201
+
+
+def test_update_into_duplicate_is_rejected(client, trip, activity):
+    url = f"/api/trips/{trip['id']}/activities"
+    client.post(url, json=activity_data())
+    response = client.put(f"/api/activities/{activity['id']}", json=activity_data())
+    assert response.status_code == 409

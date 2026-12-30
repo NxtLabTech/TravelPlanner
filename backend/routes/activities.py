@@ -6,7 +6,15 @@ from validation import parse_id, validate_activity
 
 bp = Blueprint("activities", __name__, url_prefix="/api")
 
-
+def is_duplicate(trip_id, activity, activity_id=None):
+    row = get_db().execute(
+        """SELECT id FROM activities
+           WHERE trip_id = :trip_id AND title = :title AND date = :date
+           AND time = :time AND location = :location AND id IS NOT :id""",
+        {**activity, "trip_id": trip_id, "id": activity_id},
+    ).fetchone()
+    return row is not None
+    
 @bp.get("/trips/<trip_id>/activities")
 def list_activities(trip_id):
     trip_id = parse_id(trip_id)
@@ -33,6 +41,8 @@ def create_activity(trip_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
+    if is_duplicate(trip_id, activity):
+        return jsonify(error="This activity already exists"), 409
 
     db = get_db()
     cursor = db.execute(
@@ -57,6 +67,8 @@ def update_activity(activity_id):
     activity, error = validate_activity(request.get_json(silent=True), trip)
     if error:
         return jsonify(error=error), 400
+    if is_duplicate(existing["trip_id"], activity, activity_id):
+        return jsonify(error="This activity already exists"), 409
 
     db = get_db()
     db.execute(
