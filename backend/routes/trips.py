@@ -1,7 +1,13 @@
 from flask import Blueprint, jsonify, request
 
 from database import get_db
-from models import TRIP_STATUSES, find_trip, trip_to_dict
+from models import (
+    TRIP_STATUSES,
+    find_trip,
+    get_destinations_by_trip_ids,
+    replace_trip_destinations,
+    trip_to_dict,
+)
 from validation import parse_id, validate_trip
 
 bp = Blueprint("trips", __name__, url_prefix="/api/trips")
@@ -14,16 +20,23 @@ def list_trips():
     if status and status not in TRIP_STATUSES:
         return jsonify(error=f"Status must be one of: {', '.join(TRIP_STATUSES)}"), 400
 
-    query = "SELECT * FROM trips"
+    query = "SELECT * FROM trips t"
     params = []
     if search:
-        query += " WHERE name LIKE ? ESCAPE '\\' OR destination LIKE ? ESCAPE '\\'"
+        query += """ WHERE t.name LIKE ? ESCAPE '\\'
+                        OR t.destination LIKE ? ESCAPE '\\'
+                        OR EXISTS (
+                            SELECT 1 FROM trip_destinations d
+                            WHERE d.trip_id = t.id AND d.name LIKE ? ESCAPE '\\'
+                        )"""
         escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        params = [f"%{escaped}%", f"%{escaped}%"]
-    query += " ORDER BY start_date, id"
+        pattern = f"%{escaped}%"
+        params = [pattern, pattern, pattern]
+    query += " ORDER BY t.start_date, t.id"
 
     rows = get_db().execute(query, params).fetchall()
-    trips = [trip_to_dict(row) for row in rows]
+    destinations_map = get_destinations_by_trip_ids([row["id"] for row in rows])
+    trips = [trip_to_dict(row, destinations_map.get(row["id"])) for row in rows]
     if status:
         trips = [trip for trip in trips if trip["status"] == status]
     return jsonify(trips)
@@ -41,8 +54,10 @@ def create_trip():
            VALUES (:name, :destination, :start_date, :end_date, :budget, :description)""",
         trip,
     )
+    trip_id = cursor.lastrowid
+    replace_trip_destinations(db, trip_id, trip["destinations"])
     db.commit()
-    return jsonify(trip_to_dict(find_trip(cursor.lastrowid))), 201
+    return jsonify(trip_to_dict(find_trip(trip_id))), 201
 
 
 @bp.get("/<trip_id>")
@@ -82,6 +97,7 @@ def update_trip(trip_id):
            WHERE id = :id""",
         {**trip, "id": trip_id},
     )
+    replace_trip_destinations(db, trip_id, trip["destinations"])
     db.commit()
     return jsonify(trip_to_dict(find_trip(trip_id)))
 

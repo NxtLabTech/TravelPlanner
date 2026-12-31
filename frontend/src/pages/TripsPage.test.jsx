@@ -39,6 +39,19 @@ describe("TripsPage", () => {
     expect(screen.getByText("upcoming")).toBeInTheDocument();
   });
 
+  it("displays multiple destinations in order for a trip", async () => {
+    getTrips.mockResolvedValue([
+      {
+        ...goaTrip,
+        destination: "Hyderabad",
+        destinations: ["Hyderabad", "Goa", "Mumbai"],
+      },
+    ]);
+    renderPage();
+
+    expect(await screen.findByText("Hyderabad → Goa → Mumbai")).toBeInTheDocument();
+  });
+
   it("shows a message when no trips are found", async () => {
     getTrips.mockResolvedValue([]);
     renderPage();

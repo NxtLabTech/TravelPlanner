@@ -22,6 +22,13 @@ describe("Itinerary", () => {
     expect(screen.getByText("Fort visit")).toBeInTheDocument();
   });
 
+  it("displays the ordered destinations route in the itinerary even without activities", () => {
+    render(<Itinerary activities={[]} destinations={["Hyderabad", "Goa", "Mumbai", "Hyderabad"]} />);
+    const route = screen.getByRole("list", { name: "Trip route" });
+    expect(route).toHaveTextContent("Hyderabad→Goa→Mumbai→Hyderabad");
+    expect(screen.getByText("No activities yet.")).toBeInTheDocument();
+  });
+
   it("calls onEdit and onDelete with the activity", async () => {
     const onEdit = vi.fn();
     const onDelete = vi.fn();

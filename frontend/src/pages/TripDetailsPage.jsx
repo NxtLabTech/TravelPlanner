@@ -8,7 +8,7 @@ import {
   getTrip,
   updateActivity,
 } from "../services/api.js";
-import { formatBudget, formatDate } from "../format.js";
+import { formatBudget, formatDate, formatDestinations } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 import ActivityForm from "../components/ActivityForm.jsx";
 import Itinerary from "../components/Itinerary.jsx";
@@ -90,7 +90,7 @@ export default function TripDetailsPage() {
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">{trip.name}</h1>
-          <p className="text-gray-600">{trip.destination}</p>
+          <p className="text-gray-600">{formatDestinations(trip)}</p>
         </div>
         <div className="flex gap-3">
           <Link to={`/trips/${id}/edit`} className="rounded border border-gray-300 px-4 py-2 text-sm">
@@ -156,7 +156,12 @@ export default function TripDetailsPage() {
         </div>
       )}
 
-      <Itinerary activities={activities} onEdit={setFormActivity} onDelete={handleDeleteActivity} />
+      <Itinerary
+        activities={activities}
+        destinations={trip.destinations?.length ? trip.destinations : trip.destination ? [trip.destination] : []}
+        onEdit={setFormActivity}
+        onDelete={handleDeleteActivity}
+      />
     </div>
   );
 }

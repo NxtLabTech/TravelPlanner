@@ -37,16 +37,40 @@ def read_date(data, key, label):
     return parsed, None
 
 
+def validate_destinations(data):
+    if "destinations" in data:
+        raw_destinations = data["destinations"]
+        if not isinstance(raw_destinations, list):
+            return None, "Destinations must be a list"
+        if not raw_destinations:
+            return None, "At least one destination is required"
+        destinations = []
+        for item in raw_destinations:
+            if not isinstance(item, str):
+                return None, "Each destination must be a string"
+            cleaned = item.strip()
+            if not cleaned:
+                return None, "Destination cannot be empty"
+            destinations.append(cleaned)
+        return destinations, None
+
+    destination = clean_text(data, "destination")
+    if not destination:
+        return None, "Destination is required"
+    return [destination], None
+
+
 def validate_trip(data):
     if not isinstance(data, dict):
         return None, "Request body must be a JSON object"
 
     name = clean_text(data, "name")
-    destination = clean_text(data, "destination")
     if not name:
         return None, "Name is required"
-    if not destination:
-        return None, "Destination is required"
+
+    destinations, error = validate_destinations(data)
+    if error:
+        return None, error
 
     start_date, error = read_date(data, "start_date", "Start date")
     if error:
@@ -69,7 +93,8 @@ def validate_trip(data):
 
     trip = {
         "name": name,
-        "destination": destination,
+        "destination": destinations[0],
+        "destinations": destinations,
         "start_date": start_date.isoformat(),
         "end_date": end_date.isoformat(),
         "budget": budget,
