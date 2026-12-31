@@ -105,30 +105,36 @@ export default function TripDetailsPage() {
         </div>
       </div>
 
-      <dl className="mt-4 grid gap-4 rounded border border-gray-200 bg-white p-4 text-sm sm:grid-cols-4">
+      <dl className="mt-4 grid gap-4 rounded border border-gray-200 bg-white p-4 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-gray-500">Status</dt>
           <dd className="mt-1">
             <StatusBadge status={trip.status} />
           </dd>
         </div>
-        <div>
+        <div className="sm:col-span-2">
           <dt className="text-gray-500">Dates</dt>
           <dd className="mt-1">
             {formatDate(trip.start_date)} – {formatDate(trip.end_date)}
           </dd>
         </div>
-        <div>
-          <dt className="text-gray-500">Budget</dt>
-          <dd className="mt-1">{formatBudget(trip.budget)}</dd>
-        </div>
         {trip.description && (
-          <div className="sm:col-span-4">
+          <div className="sm:col-span-3">
             <dt className="text-gray-500">Description</dt>
             <dd className="mt-1">{trip.description}</dd>
           </div>
         )}
       </dl>
+
+      <section
+        aria-label="Budget summary"
+        className="mt-4 rounded border border-gray-200 bg-white p-4"
+      >
+        <h2 className="text-sm font-medium text-gray-500">Budget</h2>
+        <p className="mt-1 text-2xl font-semibold text-gray-900">
+          {formatBudget(trip.budget ?? 0)}
+        </p>
+      </section>
 
       <div className="mt-8 mb-3 flex items-center justify-between">
         <h2 className="text-xl font-semibold">Itinerary</h2>
