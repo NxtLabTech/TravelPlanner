@@ -56,8 +56,45 @@ describe("TripsPage", () => {
     renderPage();
 
     await userEvent.type(screen.getByLabelText("Search trips"), "goa");
-    await userEvent.selectOptions(screen.getByLabelText("Filter by status"), "ongoing");
+    await userEvent.click(screen.getByRole("button", { name: "Ongoing" }));
 
     await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "goa", status: "ongoing" }));
+    expect(await screen.findByText("No matching ongoing trips found.")).toBeInTheDocument();
+  });
+
+  it("renders quick status filter buttons with All Trips selected by default", async () => {
+    getTrips.mockResolvedValue([]);
+    renderPage();
+
+    expect(screen.getByRole("button", { name: "All Trips" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Upcoming" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Ongoing" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Completed" })).toHaveAttribute("aria-pressed", "false");
+    expect(await screen.findByText("No trips found.")).toBeInTheDocument();
+  });
+
+  it("updates the selected filter, queries the API, and shows contextual empty states", async () => {
+    getTrips.mockResolvedValue([]);
+    renderPage();
+
+    const upcomingButton = screen.getByRole("button", { name: "Upcoming" });
+    await userEvent.click(upcomingButton);
+    await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "", status: "upcoming" }));
+    expect(upcomingButton).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "All Trips" })).toHaveAttribute("aria-pressed", "false");
+    expect(await screen.findByText("No upcoming trips found.")).toBeInTheDocument();
+
+    const completedButton = screen.getByRole("button", { name: "Completed" });
+    await userEvent.click(completedButton);
+    await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "", status: "completed" }));
+    expect(completedButton).toHaveAttribute("aria-pressed", "true");
+    expect(upcomingButton).toHaveAttribute("aria-pressed", "false");
+    expect(await screen.findByText("No completed trips found.")).toBeInTheDocument();
+
+    const allTripsButton = screen.getByRole("button", { name: "All Trips" });
+    await userEvent.click(allTripsButton);
+    await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "", status: "" }));
+    expect(allTripsButton).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText("No trips found.")).toBeInTheDocument();
   });
 });
