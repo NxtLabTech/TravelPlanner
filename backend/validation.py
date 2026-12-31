@@ -95,7 +95,7 @@ def validate_activity(data, trip):
     time = clean_text(data, "time")
     if time:
         try:
-            time = datetime.strptime(time, "%H:%M").strftime("%H:%M")
+            time = datetime.strptime(time if len(time) == 5 else "", "%H:%M").strftime("%H:%M")
         except ValueError:
             return None, "Time must be in HH:MM format"
 
