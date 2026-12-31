@@ -1,6 +1,10 @@
+import sqlite3
 from datetime import date, timedelta
 
 import pytest
+
+from app import create_app
+from database import init_db
 
 
 def trip_data(**changes):
@@ -201,3 +205,157 @@ def test_unknown_route_returns_json(client):
     response = client.get("/api/nothing")
     assert response.status_code == 404
     assert response.get_json() == {"error": "Not Found"}
+
+
+def test_create_trip_with_multiple_destinations_preserves_order_and_repeats(client):
+    route = ["Hyderabad", "Goa", "Mumbai", "Hyderabad"]
+    response = client.post("/api/trips", json=trip_data(destinations=route))
+    assert response.status_code == 201
+    created = response.get_json()
+    assert created["destinations"] == route
+    assert created["destination"] == "Hyderabad"
+
+    fetched = client.get(f"/api/trips/{created['id']}").get_json()
+    assert fetched["destinations"] == route
+
+    listed = client.get("/api/trips").get_json()
+    assert listed[0]["destinations"] == route
+
+
+def test_update_trip_replaces_reorders_and_removes_destinations(client):
+    created = client.post(
+        "/api/trips",
+        json=trip_data(destinations=["Hyderabad", "Goa", "Mumbai"]),
+    ).get_json()
+
+    reordered = ["Mumbai", "Hyderabad"]
+    response = client.put(f"/api/trips/{created['id']}", json=trip_data(destinations=reordered))
+    assert response.status_code == 200
+    updated = response.get_json()
+    assert updated["destinations"] == reordered
+    assert updated["destination"] == "Mumbai"
+
+    saved = client.get(f"/api/trips/{created['id']}").get_json()
+    assert saved["destinations"] == reordered
+
+
+def test_legacy_single_destination_trip_remains_compatible(client, trip):
+    assert trip["destination"] == "Goa"
+    assert trip["destinations"] == ["Goa"]
+
+    response = client.put(f"/api/trips/{trip['id']}", json=trip_data(destination="South Goa"))
+    assert response.status_code == 200
+    updated = response.get_json()
+    assert updated["destination"] == "South Goa"
+    assert updated["destinations"] == ["South Goa"]
+
+
+def test_search_matches_any_destination_in_trip(client):
+    client.post(
+        "/api/trips",
+        json=trip_data(name="West Loop", destinations=["Hyderabad", "Goa", "Mumbai"]),
+    )
+    client.post(
+        "/api/trips",
+        json=trip_data(name="Wildcard Trip", destinations=["Jaipur", "100% Pure"]),
+    )
+
+    assert [t["name"] for t in client.get("/api/trips?search=goa").get_json()] == ["West Loop"]
+    assert [t["name"] for t in client.get("/api/trips?search=MUMBAI").get_json()] == ["West Loop"]
+    assert [t["name"] for t in client.get("/api/trips?search=%25").get_json()] == ["Wildcard Trip"]
+    assert client.get("/api/trips?search=chennai").get_json() == []
+
+
+@pytest.mark.parametrize("destinations, message", [
+    ([], "At least one destination is required"),
+    ("Goa", "Destinations must be a list"),
+    (["Goa", 123], "Each destination must be a string"),
+    (["Goa", "   "], "Destination cannot be empty"),
+])
+def test_create_trip_invalid_destinations(client, destinations, message):
+    response = client.post("/api/trips", json=trip_data(destinations=destinations))
+    assert response.status_code == 400
+    assert response.get_json() == {"error": message}
+
+
+def test_destinations_are_trimmed_and_legacy_field_ignored_when_list_given(client):
+    response = client.post(
+        "/api/trips",
+        json=trip_data(destination="Old", destinations=["  Kochi ", " Munnar  "]),
+    )
+    assert response.status_code == 201
+    created = response.get_json()
+    assert created["destination"] == "Kochi"
+    assert created["destinations"] == ["Kochi", "Munnar"]
+
+
+def test_failed_trip_update_keeps_existing_destinations(client, trip, activity):
+    client.put(
+        f"/api/trips/{trip['id']}",
+        json=trip_data(
+            start_date="2026-11-10",
+            end_date="2026-11-14",
+            destinations=["Goa", "Gokarna"],
+        ),
+    )
+
+    bad_update = client.put(
+        f"/api/trips/{trip['id']}",
+        json=trip_data(
+            start_date="2026-11-11",
+            end_date="2026-11-14",
+            destinations=["Mumbai"],
+        ),
+    )
+    assert bad_update.status_code == 400
+    saved = client.get(f"/api/trips/{trip['id']}").get_json()
+    assert saved["destinations"] == ["Goa", "Gokarna"]
+
+
+def test_delete_trip_cascades_trip_destinations(tmp_path):
+    db_path = str(tmp_path / "cascade.db")
+    app = create_app(db_path)
+    client = app.test_client()
+
+    created = client.post(
+        "/api/trips",
+        json=trip_data(destinations=["Delhi", "Agra", "Jaipur"]),
+    ).get_json()
+    assert client.delete(f"/api/trips/{created['id']}").status_code == 200
+
+    conn = sqlite3.connect(db_path)
+    count = conn.execute("SELECT COUNT(*) FROM trip_destinations WHERE trip_id = ?", (created["id"],)).fetchone()[0]
+    conn.close()
+    assert count == 0
+
+
+def test_init_db_migrates_legacy_single_destination_trips(tmp_path):
+    db_path = str(tmp_path / "legacy.db")
+    conn = sqlite3.connect(db_path)
+    conn.execute(
+        """CREATE TABLE trips (
+               id INTEGER PRIMARY KEY AUTOINCREMENT,
+               name TEXT NOT NULL,
+               destination TEXT NOT NULL,
+               start_date TEXT NOT NULL,
+               end_date TEXT NOT NULL,
+               budget NUMERIC NOT NULL DEFAULT 0,
+               description TEXT NOT NULL DEFAULT '',
+               created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+           )"""
+    )
+    conn.execute(
+        """INSERT INTO trips (name, destination, start_date, end_date, budget, description)
+           VALUES ('Old Trip', 'Varanasi', '2026-11-01', '2026-11-05', 5000, '')"""
+    )
+    conn.commit()
+    conn.close()
+
+    init_db(db_path)
+    init_db(db_path)  # idempotent on repeat initialization
+
+    app = create_app(db_path)
+    trips = app.test_client().get("/api/trips").get_json()
+    assert len(trips) == 1
+    assert trips[0]["destination"] == "Varanasi"
+    assert trips[0]["destinations"] == ["Varanasi"]

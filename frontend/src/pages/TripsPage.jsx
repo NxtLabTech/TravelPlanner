@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getTrips } from "../services/api.js";
-import { formatBudget, formatDate } from "../format.js";
+import { formatBudget, formatDate, formatDestinations } from "../format.js";
 import StatusBadge from "../components/StatusBadge.jsx";
 
 export default function TripsPage() {
@@ -76,7 +76,7 @@ export default function TripsPage() {
               >
                 <div>
                   <p className="font-medium">{trip.name}</p>
-                  <p className="text-sm text-gray-600">{trip.destination}</p>
+                  <p className="text-sm text-gray-600">{formatDestinations(trip)}</p>
                 </div>
                 <div className="flex items-center gap-4 text-sm text-gray-600">
                   <span>

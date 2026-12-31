@@ -12,3 +12,10 @@ export function formatDate(isoDate) {
 export function formatBudget(amount) {
   return `₹${Number(amount).toLocaleString("en-IN")}`;
 }
+
+export function formatDestinations(trip) {
+  if (Array.isArray(trip.destinations) && trip.destinations.length > 0) {
+    return trip.destinations.join(" → ");
+  }
+  return trip.destination || "";
+}

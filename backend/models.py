@@ -14,8 +14,45 @@ def get_trip_status(start_date, end_date):
     return "ongoing"
 
 
-def trip_to_dict(row):
+def get_trip_destinations(trip_id):
+    rows = get_db().execute(
+        "SELECT name FROM trip_destinations WHERE trip_id = ? ORDER BY position, id",
+        (trip_id,),
+    ).fetchall()
+    return [row["name"] for row in rows]
+
+
+def get_destinations_by_trip_ids(trip_ids):
+    if not trip_ids:
+        return {}
+    placeholders = ",".join("?" for _ in trip_ids)
+    rows = get_db().execute(
+        f"""SELECT trip_id, name FROM trip_destinations
+            WHERE trip_id IN ({placeholders})
+            ORDER BY trip_id, position, id""",
+        trip_ids,
+    ).fetchall()
+    grouped = {}
+    for row in rows:
+        grouped.setdefault(row["trip_id"], []).append(row["name"])
+    return grouped
+
+
+def replace_trip_destinations(db, trip_id, destinations):
+    db.execute("DELETE FROM trip_destinations WHERE trip_id = ?", (trip_id,))
+    db.executemany(
+        "INSERT INTO trip_destinations (trip_id, name, position) VALUES (?, ?, ?)",
+        [(trip_id, name, index) for index, name in enumerate(destinations)],
+    )
+
+
+def trip_to_dict(row, destinations=None):
     trip = dict(row)
+    if destinations is None:
+        destinations = get_trip_destinations(trip["id"])
+    if not destinations and trip.get("destination"):
+        destinations = [trip["destination"]]
+    trip["destinations"] = destinations
     trip["status"] = get_trip_status(trip["start_date"], trip["end_date"])
     return trip
 
