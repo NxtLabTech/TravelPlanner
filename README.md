@@ -147,6 +147,8 @@ cd frontend
 npm test
 ```
 
+GitHub Actions runs both suites on every push and pull request. The workflow is in `.github/workflows/tests.yml`.
+
 ## Building the frontend
 
 ```bash
