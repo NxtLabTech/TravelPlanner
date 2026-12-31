@@ -111,3 +111,17 @@ def test_activity_allowed_on_first_and_last_trip_day(client, trip):
 def test_update_activity_invalid_date(client, activity):
     response = client.put(f"/api/activities/{activity['id']}", json=activity_data(date="2027-01-01"))
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize("value", ["9:00", "10:2", "25:00", "12:75", "abc"])
+def test_invalid_time_is_rejected(client, trip, value):
+    url = f"/api/trips/{trip['id']}/activities"
+    response = client.post(url, json=activity_data(time=value))
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize("value", ["09:00", "12:30", "18:45", "23:59"])
+def test_valid_time_is_accepted(client, trip, value):
+    url = f"/api/trips/{trip['id']}/activities"
+    response = client.post(url, json=activity_data(time=value))
+    assert response.status_code == 201
