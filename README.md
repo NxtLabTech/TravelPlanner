@@ -60,6 +60,12 @@ source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+For development and testing, install the development dependencies:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
 Frontend:
 
 ```bash
@@ -137,10 +143,15 @@ Example activity (its date must fall within the trip dates; `time` is optional, 
 
 ## Running tests
 
+Backend:
+
 ```bash
 cd backend
 pytest
+ruff check .
 ```
+
+Frontend:
 
 ```bash
 cd frontend

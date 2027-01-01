@@ -86,7 +86,10 @@ def test_delete_trip_deletes_its_activities(client, trip, activity):
     ({"end_date": ""}, "End date is required"),
     ({"start_date": "10-11-2026"}, "Start date must be a valid date (YYYY-MM-DD)"),
     ({"end_date": "2026-11-31"}, "End date must be a valid date (YYYY-MM-DD)"),
-    ({"start_date": "2026-12-10", "end_date": "2026-12-01"}, "End date cannot be before start date"),
+    (
+        {"start_date": "2026-12-10", "end_date": "2026-12-01"},
+        "End date cannot be before start date",
+    ),
     ({"budget": -1}, "Budget cannot be negative"),
     ({"budget": "lots"}, "Budget must be a number"),
 ])
@@ -128,7 +131,10 @@ def test_update_trip_dates_cannot_leave_activities_outside(client, trip, activit
     response = client.put(f"/api/trips/{trip['id']}", json=data)
     assert response.status_code == 400
     assert "activities fall outside" in response.get_json()["error"]
-    assert client.get(f"/api/trips/{trip['id']}").get_json()["start_date"] == "2026-11-10"
+    assert (
+        client.get(f"/api/trips/{trip['id']}").get_json()["start_date"]
+        == "2026-11-10"
+    )
 
 
 def test_update_trip_dates_allowed_when_activities_still_fit(client, trip, activity):
@@ -154,8 +160,12 @@ def test_search_treats_wildcards_as_plain_text(client, trip):
     client.post("/api/trips", json=trip_data(name="100% Fun"))
     client.post("/api/trips", json=trip_data(name="Ski_Trip"))
 
-    assert [t["name"] for t in client.get("/api/trips?search=%25").get_json()] == ["100% Fun"]
-    assert [t["name"] for t in client.get("/api/trips?search=i_T").get_json()] == ["Ski_Trip"]
+    assert [
+        t["name"] for t in client.get("/api/trips?search=%25").get_json()
+    ] == ["100% Fun"]
+    assert [
+        t["name"] for t in client.get("/api/trips?search=i_T").get_json()
+    ] == ["Ski_Trip"]
 
 
 def test_search_trips(client, trip):
@@ -171,9 +181,30 @@ def test_search_trips(client, trip):
 
 
 def test_filter_trips_by_status(client):
-    client.post("/api/trips", json=trip_data(name="Past", start_date=days_from_today(-10), end_date=days_from_today(-5)))
-    client.post("/api/trips", json=trip_data(name="Now", start_date=days_from_today(-1), end_date=days_from_today(1)))
-    client.post("/api/trips", json=trip_data(name="Next", start_date=days_from_today(5), end_date=days_from_today(9)))
+    client.post(
+        "/api/trips",
+        json=trip_data(
+            name="Past",
+            start_date=days_from_today(-10),
+            end_date=days_from_today(-5),
+        ),
+    )
+    client.post(
+        "/api/trips",
+        json=trip_data(
+            name="Now",
+            start_date=days_from_today(-1),
+            end_date=days_from_today(1),
+        ),
+    )
+    client.post(
+        "/api/trips",
+        json=trip_data(
+            name="Next",
+            start_date=days_from_today(5),
+            end_date=days_from_today(9),
+        ),
+    )
 
     def names(status):
         return [t["name"] for t in client.get(f"/api/trips?status={status}").get_json()]
@@ -185,8 +216,22 @@ def test_filter_trips_by_status(client):
 
 def test_trip_status_includes_first_and_last_day(client):
     today = days_from_today(0)
-    client.post("/api/trips", json=trip_data(name="Starts today", start_date=today, end_date=days_from_today(3)))
-    client.post("/api/trips", json=trip_data(name="Ends today", start_date=days_from_today(-3), end_date=today))
+    client.post(
+        "/api/trips",
+        json=trip_data(
+            name="Starts today",
+            start_date=today,
+            end_date=days_from_today(3),
+        ),
+    )
+    client.post(
+        "/api/trips",
+        json=trip_data(
+            name="Ends today",
+            start_date=days_from_today(-3),
+            end_date=today,
+        ),
+    )
 
     ongoing = client.get("/api/trips?status=ongoing").get_json()
     assert sorted(t["name"] for t in ongoing) == ["Ends today", "Starts today"]
