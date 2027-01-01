@@ -37,8 +37,14 @@ def test_create_activity_with_only_required_fields(client, trip):
 def test_get_activities_sorted_by_date_and_time(client, trip):
     url = f"/api/trips/{trip['id']}/activities"
     client.post(url, json=activity_data(title="Late", date="2026-11-12", time="09:00"))
-    client.post(url, json=activity_data(title="Evening", date="2026-11-11", time="20:00"))
-    client.post(url, json=activity_data(title="Morning", date="2026-11-11", time="08:00"))
+    client.post(
+        url,
+        json=activity_data(title="Evening", date="2026-11-11", time="20:00"),
+    )
+    client.post(
+        url,
+        json=activity_data(title="Morning", date="2026-11-11", time="08:00"),
+    )
 
     titles = [a["title"] for a in client.get(url).get_json()]
     assert titles == ["Morning", "Evening", "Late"]
@@ -97,7 +103,10 @@ def test_invalid_activity_id(client):
     ({"time": "25:00"}, "Time must be in HH:MM format"),
 ])
 def test_create_activity_invalid_data(client, trip, changes, message):
-    response = client.post(f"/api/trips/{trip['id']}/activities", json=activity_data(**changes))
+    response = client.post(
+        f"/api/trips/{trip['id']}/activities",
+        json=activity_data(**changes),
+    )
     assert response.status_code == 400
     assert response.get_json() == {"error": message}
 
@@ -109,5 +118,8 @@ def test_activity_allowed_on_first_and_last_trip_day(client, trip):
 
 
 def test_update_activity_invalid_date(client, activity):
-    response = client.put(f"/api/activities/{activity['id']}", json=activity_data(date="2027-01-01"))
+    response = client.put(
+        f"/api/activities/{activity['id']}",
+        json=activity_data(date="2027-01-01"),
+    )
     assert response.status_code == 400

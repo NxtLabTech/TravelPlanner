@@ -25,4 +25,5 @@ def find_trip(trip_id):
 
 
 def find_activity(activity_id):
-    return get_db().execute("SELECT * FROM activities WHERE id = ?", (activity_id,)).fetchone()
+    query = "SELECT * FROM activities WHERE id = ?"
+    return get_db().execute(query, (activity_id,)).fetchone()

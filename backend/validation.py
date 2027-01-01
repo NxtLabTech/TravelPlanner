@@ -60,8 +60,14 @@ def validate_trip(data):
     budget = data.get("budget")
     if budget in (None, ""):
         budget = 0
-    if isinstance(budget, bool) or not isinstance(budget, (int, float)) or not math.isfinite(budget):
+
+    if (
+        isinstance(budget, bool)
+        or not isinstance(budget, (int, float))
+        or not math.isfinite(budget)
+    ):
         return None, "Budget must be a number"
+
     if budget < 0:
         return None, "Budget cannot be negative"
     if budget > MAX_BUDGET:
@@ -89,7 +95,11 @@ def validate_activity(data, trip):
     activity_date, error = read_date(data, "date", "Date")
     if error:
         return None, error
-    if not parse_date(trip["start_date"]) <= activity_date <= parse_date(trip["end_date"]):
+    if (
+        not parse_date(trip["start_date"])
+        <= activity_date
+        <= parse_date(trip["end_date"])
+    ):
         return None, "Activity date must be within the trip dates"
 
     time = clean_text(data, "time")
