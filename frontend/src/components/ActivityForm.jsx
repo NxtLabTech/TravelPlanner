@@ -2,7 +2,8 @@ import { useState } from "react";
 
 const emptyActivity = { title: "", date: "", time: "", location: "", notes: "" };
 
-const inputClass = "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2";
+const inputClass =
+  "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400";
 
 // minDate / maxDate are the trip's start and end dates.
 export default function ActivityForm({ initialActivity = emptyActivity, minDate, maxDate, submitLabel, onSubmit, onCancel }) {
@@ -27,8 +28,15 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded border border-gray-200 bg-white p-4">
-      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 rounded border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-800"
+    >
+      {error && (
+        <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/40 dark:text-red-300">
+          {error}
+        </p>
+      )}
 
       <label className="block text-sm font-medium">
         Activity title
@@ -73,7 +81,11 @@ export default function ActivityForm({ initialActivity = emptyActivity, minDate,
         >
           {submitLabel}
         </button>
-        <button type="button" onClick={onCancel} className="rounded border border-gray-300 px-4 py-2 text-sm">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+        >
           Cancel
         </button>
       </div>
