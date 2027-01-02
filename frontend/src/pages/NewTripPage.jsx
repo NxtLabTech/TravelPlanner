@@ -1,13 +1,18 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { Navigate } from "react-router-dom";
 import { createTrip } from "../services/api.js";
 import TripForm from "../components/TripForm.jsx";
 
 export default function NewTripPage() {
-  const navigate = useNavigate();
+  const [createdTripId, setCreatedTripId] = useState(null);
 
   async function handleSubmit(trip) {
     const created = await createTrip(trip);
-    navigate(`/trips/${created.id}`);
+    setCreatedTripId(created.id);
+  }
+
+  if (createdTripId !== null) {
+    return <Navigate to={`/trips/${createdTripId}`} />;
   }
 
   return (
