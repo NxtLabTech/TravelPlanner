@@ -69,62 +69,62 @@ export default function TripDetailsPage() {
   if (!trip) {
     return error ? (
       <div>
-        <p className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
-        <Link to="/" className="text-sm text-blue-600 hover:underline">
+        <p className="mb-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">{error}</p>
+        <Link to="/" className="text-sm text-blue-600 hover:underline dark:text-blue-400">
           Back to trips
         </Link>
       </div>
     ) : (
-      <p className="text-sm text-gray-500">Loading...</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">Loading...</p>
     );
   }
 
   return (
     <div>
-      <Link to="/" className="text-sm text-blue-600 hover:underline">
+      <Link to="/" className="text-sm text-blue-600 hover:underline dark:text-blue-400">
         ← All trips
       </Link>
 
-      {error && <p className="mt-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-3 rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">{error}</p>}
 
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">{trip.name}</h1>
-          <p className="text-gray-600">{trip.destination}</p>
+          <p className="text-gray-600 dark:text-gray-300">{trip.destination}</p>
         </div>
         <div className="flex gap-3">
-          <Link to={`/trips/${id}/edit`} className="rounded border border-gray-300 px-4 py-2 text-sm">
+          <Link to={`/trips/${id}/edit`} className="rounded border border-gray-300 px-4 py-2 text-sm dark:border-gray-600 dark:hover:bg-gray-800">
             Edit trip
           </Link>
           <button
             onClick={handleDeleteTrip}
-            className="rounded border border-red-300 px-4 py-2 text-sm text-red-700"
+            className="rounded border border-red-300 px-4 py-2 text-sm text-red-700 dark:border-red-700 dark:text-red-400 dark:hover:bg-red-950/40"
           >
             Delete trip
           </button>
         </div>
       </div>
 
-      <dl className="mt-4 grid gap-4 rounded border border-gray-200 bg-white p-4 text-sm sm:grid-cols-4">
+      <dl className="mt-4 grid gap-4 rounded border border-gray-200 bg-white p-4 text-sm sm:grid-cols-4 dark:border-gray-800 dark:bg-gray-900">
         <div>
-          <dt className="text-gray-500">Status</dt>
+          <dt className="text-gray-500 dark:text-gray-400">Status</dt>
           <dd className="mt-1">
             <StatusBadge status={trip.status} />
           </dd>
         </div>
         <div>
-          <dt className="text-gray-500">Dates</dt>
+          <dt className="text-gray-500 dark:text-gray-400">Dates</dt>
           <dd className="mt-1">
             {formatDate(trip.start_date)} – {formatDate(trip.end_date)}
           </dd>
         </div>
         <div>
-          <dt className="text-gray-500">Budget</dt>
+          <dt className="text-gray-500 dark:text-gray-400">Budget</dt>
           <dd className="mt-1">{formatBudget(trip.budget)}</dd>
         </div>
         {trip.description && (
           <div className="sm:col-span-4">
-            <dt className="text-gray-500">Description</dt>
+            <dt className="text-gray-500 dark:text-gray-400">Description</dt>
             <dd className="mt-1">{trip.description}</dd>
           </div>
         )}

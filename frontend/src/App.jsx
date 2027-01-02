@@ -3,18 +3,21 @@ import TripsPage from "./pages/TripsPage.jsx";
 import NewTripPage from "./pages/NewTripPage.jsx";
 import EditTripPage from "./pages/EditTripPage.jsx";
 import TripDetailsPage from "./pages/TripDetailsPage.jsx";
+import ThemeToggle from "./components/ThemeToggle.jsx";
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-gray-50 text-gray-900">
-      <header className="border-b border-gray-200 bg-white">
+    <div className="min-h-screen bg-gray-50 text-gray-900 dark:bg-gray-950 dark:text-gray-100">
+      <header className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
         <nav className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
           <Link to="/" className="text-lg font-semibold">
             TravelPlanner
           </Link>
-          <Link to="/trips/new" className="text-sm text-blue-600 hover:underline">
-            New trip
-          </Link>
+          <div className="flex items-center gap-4"> <ThemeToggle />
+            <Link to="/trips/new" className="text-sm text-blue-600 hover:underline dark:text-blue-400">
+              New trip
+            </Link>
+          </div>
         </nav>
       </header>
 

@@ -47,13 +47,13 @@ export default function TripsPage() {
           aria-label="Search trips"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          className="w-full rounded border border-gray-300 bg-white px-3 py-2"
+          className="w-full rounded border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 dark:placeholder:text-gray-400"
         />
         <select
           aria-label="Filter by status"
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="rounded border border-gray-300 bg-white px-3 py-2"
+          className="rounded border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
         >
           <option value="">All trips</option>
           <option value="upcoming">Upcoming</option>
@@ -62,23 +62,23 @@ export default function TripsPage() {
         </select>
       </div>
 
-      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {loading && <p className="text-sm text-gray-500">Loading...</p>}
-      {!loading && !error && trips.length === 0 && <p className="text-gray-500">No trips found.</p>}
+      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">{error}</p>}
+      {loading && <p className="text-sm text-gray-500 dark:text-gray-400">Loading...</p>}
+      {!loading && !error && trips.length === 0 && <p className="text-gray-500 dark:text-gray-400">No trips found.</p>}
 
       {trips.length > 0 && (
-        <ul className="divide-y divide-gray-200 rounded border border-gray-200 bg-white">
+        <ul className="divide-y divide-gray-200 rounded border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900">
           {trips.map((trip) => (
             <li key={trip.id}>
               <Link
                 to={`/trips/${trip.id}`}
-                className="flex flex-col gap-2 p-4 hover:bg-gray-50 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-2 p-4 hover:bg-gray-50 dark:hover:bg-gray-800 sm:flex-row sm:items-center sm:justify-between"
               >
                 <div>
                   <p className="font-medium">{trip.name}</p>
-                  <p className="text-sm text-gray-600">{trip.destination}</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">{trip.destination}</p>
                 </div>
-                <div className="flex items-center gap-4 text-sm text-gray-600">
+                <div className="flex items-center gap-4 text-sm text-gray-600 dark:text-gray-400">
                   <span>
                     {formatDate(trip.start_date)} – {formatDate(trip.end_date)}
                   </span>

@@ -18,8 +18,8 @@ export default function EditTripPage() {
     navigate(`/trips/${id}`);
   }
 
-  if (error) return <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>;
-  if (!trip) return <p className="text-sm text-gray-500">Loading...</p>;
+  if (error) return <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/60 dark:text-red-300">{error}</p>;
+  if (!trip) return <p className="text-sm text-gray-500 dark:text-gray-400">Loading...</p>;
 
   return (
     <div>
