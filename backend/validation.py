@@ -66,6 +66,8 @@ def validate_trip(data):
         return None, "Budget cannot be negative"
     if budget > MAX_BUDGET:
         return None, "Budget is too large"
+    if round(budget, 2) != budget:
+        return None, "Budget can have at most 2 decimal places"
 
     trip = {
         "name": name,

@@ -89,6 +89,7 @@ def test_delete_trip_deletes_its_activities(client, trip, activity):
     ({"start_date": "2026-12-10", "end_date": "2026-12-01"}, "End date cannot be before start date"),
     ({"budget": -1}, "Budget cannot be negative"),
     ({"budget": "lots"}, "Budget must be a number"),
+    ({"budget": 10.999}, "Budget can have at most 2 decimal places"),
 ])
 def test_create_trip_invalid_data(client, changes, message):
     response = client.post("/api/trips", json=trip_data(**changes))
@@ -105,6 +106,22 @@ def test_update_trip_invalid_data(client, trip):
     response = client.put(f"/api/trips/{trip['id']}", json=trip_data(budget=-5))
     assert response.status_code == 400
     assert client.get(f"/api/trips/{trip['id']}").get_json()["budget"] == 20000
+
+
+@pytest.mark.parametrize("budget", [10, 10.5, 10.99])
+def test_budget_with_up_to_two_decimals_is_accepted(client, trip, budget):
+    created = client.post("/api/trips", json=trip_data(budget=budget))
+    assert created.status_code == 201
+    assert created.get_json()["budget"] == budget
+
+    updated = client.put(f"/api/trips/{trip['id']}", json=trip_data(budget=budget))
+    assert updated.status_code == 200
+
+
+def test_update_trip_budget_with_three_decimals(client, trip):
+    response = client.put(f"/api/trips/{trip['id']}", json=trip_data(budget=10.999))
+    assert response.status_code == 400
+    assert response.get_json() == {"error": "Budget can have at most 2 decimal places"}
 
 
 def test_trip_not_found(client):
