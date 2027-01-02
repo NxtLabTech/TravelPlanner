@@ -28,6 +28,7 @@ TravelPlanner/
 │   ├── database.py       # SQLite connection and schema
 │   ├── models.py         # Trip status, row helpers, lookups
 │   ├── validation.py     # Request validation
+│   ├── seed.py           # Sample trips and activities
 │   ├── routes/
 │   │   ├── trips.py
 │   │   └── activities.py
@@ -86,6 +87,17 @@ npm run dev
 The Vite dev server proxies `/api` requests to Flask, so start both. Open http://localhost:5173.
 
 The SQLite database is stored in `backend/travelplanner.db`. Set the `DATABASE_PATH` environment variable to use a different file. Set `FLASK_DEBUG=1` to run Flask with auto-reload.
+
+## Sample data
+
+Add six sample trips with activities:
+
+```bash
+cd backend
+python seed.py
+```
+
+If the database already has trips, nothing is added. Use `python seed.py --force` to add them anyway. Existing trips are never deleted.
 
 ## API
 
