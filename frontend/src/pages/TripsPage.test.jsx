@@ -42,13 +42,44 @@ describe("TripsPage", () => {
   it("shows a message when no trips are found", async () => {
     getTrips.mockResolvedValue([]);
     renderPage();
+
     expect(await screen.findByText("No trips found.")).toBeInTheDocument();
   });
 
   it("shows the error when loading fails", async () => {
     getTrips.mockRejectedValue(new Error("Database error"));
     renderPage();
+
     expect(await screen.findByText("Database error")).toBeInTheDocument();
+  });
+
+  it("retries loading trips after a failure", async () => {
+    const user = userEvent.setup();
+
+    getTrips.mockRejectedValue(new Error("Database error"));
+    renderPage();
+
+    await user.type(screen.getByLabelText("Search trips"), "goa");
+    await user.selectOptions(
+      screen.getByLabelText("Filter by status"),
+      "ongoing"
+    );
+
+    expect(await screen.findByText("Database error")).toBeInTheDocument();
+
+    getTrips.mockResolvedValueOnce([goaTrip]);
+
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByText("Goa Trip")).toBeInTheDocument();
+    expect(screen.queryByText("Database error")).not.toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(getTrips).toHaveBeenLastCalledWith({
+        search: "goa",
+        status: "ongoing",
+      });
+    });
   });
 
   it("asks the API for matching trips when searching and filtering", async () => {
@@ -56,8 +87,16 @@ describe("TripsPage", () => {
     renderPage();
 
     await userEvent.type(screen.getByLabelText("Search trips"), "goa");
-    await userEvent.selectOptions(screen.getByLabelText("Filter by status"), "ongoing");
+    await userEvent.selectOptions(
+      screen.getByLabelText("Filter by status"),
+      "ongoing"
+    );
 
-    await waitFor(() => expect(getTrips).toHaveBeenLastCalledWith({ search: "goa", status: "ongoing" }));
+    await waitFor(() => {
+      expect(getTrips).toHaveBeenLastCalledWith({
+        search: "goa",
+        status: "ongoing",
+      });
+    });
   });
 });

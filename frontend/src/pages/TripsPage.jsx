@@ -10,10 +10,12 @@ export default function TripsPage() {
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let ignore = false;
     setLoading(true);
+    setError("");
     getTrips({ search, status })
       .then((data) => {
         if (ignore) return;
@@ -29,7 +31,7 @@ export default function TripsPage() {
     return () => {
       ignore = true;
     };
-  }, [search, status]);
+  }, [search, status, retryCount]);
 
   return (
     <div>
@@ -62,7 +64,14 @@ export default function TripsPage() {
         </select>
       </div>
 
-      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && !loading && (
+  <div>
+    <p>{error}</p>
+    <button onClick={() => setRetryCount((current) => current + 1)}>
+      Retry
+    </button>
+  </div>
+)}
       {loading && <p className="text-sm text-gray-500">Loading...</p>}
       {!loading && !error && trips.length === 0 && <p className="text-gray-500">No trips found.</p>}
 
