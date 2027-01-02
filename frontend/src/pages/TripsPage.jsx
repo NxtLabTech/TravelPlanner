@@ -66,7 +66,9 @@ export default function TripsPage() {
 
       {error && !loading && (
   <div>
-    <p>{error}</p>
+    <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">
+  {error}
+</p>
     <button onClick={() => setRetryCount((current) => current + 1)}>
       Retry
     </button>
