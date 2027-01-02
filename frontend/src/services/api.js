@@ -1,13 +1,24 @@
 async function request(method, url, body) {
-  const response = await fetch(url, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let response;
+
+  try {
+    response = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error(
+      "Cannot reach the server. Check your connection and try again."
+    );
+  }
+
   const data = await response.json().catch(() => null);
+
   if (!response.ok) {
     throw new Error(data?.error || "Something went wrong");
   }
+
   return data;
 }
 
