@@ -33,7 +33,11 @@ export default function Itinerary({ activities, onEdit, onDelete }) {
                     {activity.title}
                   </p>
                   {activity.location && <p className="text-sm text-gray-600">{activity.location}</p>}
-                  {activity.notes && <p className="text-sm text-gray-500">{activity.notes}</p>}
+                  {activity.notes && (
+                    <p className="text-sm text-gray-500 whitespace-pre-line break-words">
+                      {activity.notes}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 gap-3 text-sm">
                   <button onClick={() => onEdit(activity)} className="text-blue-600 hover:underline">

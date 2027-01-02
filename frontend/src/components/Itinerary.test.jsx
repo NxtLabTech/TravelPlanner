@@ -33,4 +33,27 @@ describe("Itinerary", () => {
     expect(onEdit).toHaveBeenCalledWith(activities[0]);
     expect(onDelete).toHaveBeenCalledWith(activities[1]);
   });
+  it("preserves line breaks in activity notes", () => {
+    const notes = "First line\nSecond line\nThird line";
+    const activity = { ...activities[0], notes };
+
+    const { container } = render(<Itinerary activities={[activity]} />);
+
+    const notesElement = container.querySelector("p.whitespace-pre-line");
+
+    expect(notesElement).toBeInTheDocument();
+    expect(notesElement.textContent).toBe(notes);
+    expect(notesElement).toHaveClass("break-words");
+  });
+
+  it("renders HTML-looking notes as plain text", () => {
+    const activity = { ...activities[0], notes: "<b>hi</b>" };
+
+    render(<Itinerary activities={[activity]} />);
+
+    const notesElement = screen.getByText("<b>hi</b>");
+
+    expect(notesElement.tagName).toBe("P");
+    expect(notesElement.querySelector("b")).toBeNull();
+  });
 });
