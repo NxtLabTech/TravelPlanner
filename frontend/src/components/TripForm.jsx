@@ -10,7 +10,8 @@ const emptyTrip = {
   description: "",
 };
 
-const inputClass = "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2";
+const inputClass =
+  "mt-1 w-full rounded border border-gray-300 bg-white px-3 py-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:placeholder:text-gray-400";
 
 export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmit, cancelTo }) {
   const [trip, setTrip] = useState(initialTrip);
@@ -35,7 +36,11 @@ export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmi
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && (
+        <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-900/40 dark:text-red-300">
+          {error}
+        </p>
+      )}
 
       <label className="block text-sm font-medium">
         Trip name
@@ -110,7 +115,10 @@ export default function TripForm({ initialTrip = emptyTrip, submitLabel, onSubmi
         >
           {submitLabel}
         </button>
-        <Link to={cancelTo} className="rounded border border-gray-300 px-4 py-2 text-sm">
+        <Link
+          to={cancelTo}
+          className="rounded border border-gray-300 px-4 py-2 text-sm hover:bg-gray-100 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800"
+        >
           Cancel
         </Link>
       </div>
